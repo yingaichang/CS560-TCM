@@ -23,9 +23,17 @@ export function withLiveSystemStatus(
     }
   }
   const componentChecks: Partial<Record<ComponentId, SystemCheck>> = {
-    db: byId.database, identity: byId.identity, mail: byId.mail, stripe: byId.stripe,
+    db: byId.database, identity: byId.identity, mail: byId.mail, stripe: byId.stripe, sms: byId.sms,
     ubuntuHost: byId.ubuntu,
     databaseServer: report.environment === 'ubuntu' && report.databaseKind === 'postgresql' ? byId.database : undefined,
+  }
+  // Both providers share this component. API availability and configured keys
+  // alone cannot establish signed event delivery or business synchronization.
+  const webhookChecks = [byId.stripeWebhook, byId.clerkWebhook].filter((check): check is SystemCheck => Boolean(check))
+  if (webhookChecks.length) componentChecks.webhook = {
+    id: 'stripeWebhook', name: '外部事件接收', checkedAt: report.checkedAt,
+    status: webhookChecks.some(check => check.status === 'failed') ? 'failed' : 'partly_connected',
+    detail: webhookChecks.map(check => `${check.name}：${check.detail}`).join('；') + (webhookChecks.length < 2 ? '；尚缺另一供應商的檢查結果。' : ''),
   }
   for (const [id, check] of Object.entries(componentChecks)) components[id as ComponentId] = patch(components[id as ComponentId], check)
   const connectionChecks: Record<string, SystemCheck | undefined> = {

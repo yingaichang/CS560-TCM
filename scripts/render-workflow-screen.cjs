@@ -30,8 +30,8 @@ module.exports = async function renderScreen(file, exported, props, receive) {
     }
     new Function('require', 'module', 'exports', code)(name => {
       if (Object.hasOwn(imports, name)) return imports[name]
-      if (name.startsWith('@/')) {
-        const stem = 'src/' + name.slice(2)
+      if (name.startsWith('@/') || name.startsWith('.')) {
+        const stem = name.startsWith('@/') ? 'src/' + name.slice(2) : path.join(path.dirname(relative), name)
         return load(['.ts', '.tsx'].map(ext => stem + ext).find(file => fs.existsSync(file)))
       }
       return require(name)

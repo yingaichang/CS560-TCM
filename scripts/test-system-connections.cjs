@@ -68,12 +68,21 @@ async function main() {
   for (const id of ['stripe','mail','publicDomain']) assert.equal(check(failures,id).status,'failed',id)
   assert.equal(check(await fixture({ staleRevision: true }), 'ubuntu').status, 'partly_connected')
   const overlay = load('src/lib/architectureLiveStatus.ts', {})
-  const components = { db: { status: 'unknown' }, identity: { status: 'unknown' }, mail: { status: 'unknown' }, stripe: { status: 'unknown' }, ubuntuHost: { status: 'planned' }, databaseServer: { status: 'planned' }, portals: { status: 'planned' } }
+  const components = { db: { status: 'unknown' }, identity: { status: 'unknown' }, mail: { status: 'unknown' }, stripe: { status: 'unknown' }, sms: { status: 'unknown' }, webhook: { status: 'unknown' }, ubuntuHost: { status: 'planned' }, databaseServer: { status: 'planned' }, portals: { status: 'planned' } }
   const connections = [{ id: 'ubuntu-application', status: 'planned' }, { id: 'portal-entitlements', status: 'planned' }]
   const result = overlay.withLiveSystemStatus(components, connections, healthy)
   assert.equal(result.components.db.status,'connected')
   assert.equal(result.components.ubuntuHost.status,'connected')
   assert.equal(result.components.portals.status,'planned', 'A successful service probe cannot promote an unfinished feature')
+  assert.equal(result.components.sms.status, 'partly_connected')
+  assert.match(result.components.sms.missingRequirement, /SMS_PROVIDER_WEBHOOK_URL/)
+  assert.equal(result.components.webhook.status, 'partly_connected')
+  for (const id of ['stripeWebhook', 'clerkWebhook']) assert.ok(result.components.webhook.assessment.includes(check(healthy, id).detail))
+  const eventReport = structuredClone(healthy)
+  for (const item of eventReport.checks.filter(item => ['stripeWebhook', 'clerkWebhook'].includes(item.id))) item.status = 'connected'
+  assert.equal(overlay.withLiveSystemStatus(components, [], eventReport).components.webhook.status, 'partly_connected', 'Key or health checks cannot prove event application')
+  check(eventReport, 'clerkWebhook').status = 'failed'
+  assert.equal(overlay.withLiveSystemStatus(components, [], eventReport).components.webhook.status, 'failed', 'Either provider failure must be visible')
   assert.equal(result.connections[1].status,'planned')
   const external = [{ id: 'contact-mail', status: 'partly_connected' }, { id: 'payment-platform', status: 'partly_connected' }]
   const healthyExternal = overlay.withLiveSystemStatus(components, external, healthy)

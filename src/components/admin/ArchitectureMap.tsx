@@ -37,6 +37,17 @@ type ProductionReview = {
 type RecoveryReview = { connections: string[]; finishedAt: string; testSource: string; sourceRevision: string; passed: boolean }
 type FileRecoveryReview = { rows: { targetType: string; targetId: string; status: string; evidence: string; remainingRequirement: string; testedAt: string }[] }
 
+const dependencyOrder: { name: string; ids: ComponentId[]; requirement: string }[] = [
+  { name: '主機、資料庫與稽核', ids: ['ubuntuHost', 'databaseServer', 'db', 'audit'], requirement: '先確認正式版本、持久化、授權、交易與稽核；同機備份不能取代已驗證的異地復原。' },
+  { name: '身分、權限與管理', ids: ['identity', 'guard', 'admin'], requirement: '完成真實登入、角色拒絕與帳號對應；帳號異動須先定義同步及防止管理員鎖死的復原規則。' },
+  { name: '外部服務與事件設定', ids: ['mail', 'sms', 'stripe', 'webhook'], requirement: '帳戶管理者在受保護設定更新有效憑證，完成供應商投遞與簽章驗證；不得把憑證貼到報告或對話。' },
+  { name: '病人與臨床流程', ids: ['patientApi', 'clinicalWrite', 'clinical'], requirement: '先驗證虛構資料的關聯、權限及簽核；正式臨床寫入維持既有停用政策，啟用須由負責人決定。' },
+  { name: '預約與報到', ids: ['bookingApi', 'public', 'kioskApi', 'kiosk'], requirement: '驗證儲存、防重複、管理畫面與報到關聯；真實簡訊及掃描設備須另行驗收。' },
+  { name: '聯絡與通知', ids: ['contactApi', 'contact'], requirement: '驗證訊息先儲存、投遞狀態及安全重試；SMTP 接受與收件人實際收到分開驗收。' },
+  { name: '結帳與正式報名', ids: ['checkout', 'registration', 'payment'], requirement: '先完成測試模式付款與簽章回呼，核對報名、金額及重送；成功導向頁不代表已付款。' },
+  { name: '擴充整合與服務規則', ids: ['integrationAdapter', 'testCenter', 'portals', 'ai'], requirement: '接收格式或模擬成功不代表業務已套用；入口權益、課程及 AI 仍需身分對應、資料使用與審核規則。' },
+]
+
 function FileRecoveryEvidence({ review, kind, id }: { review?: FileRecoveryReview; kind: string; id: string }) {
   const row = review?.rows.find(item => item.targetType === kind && item.targetId === id)
   if (!row) return null
@@ -66,10 +77,20 @@ export default function ArchitectureMap({ kioskTest, liveReport, productionRevie
         畫面存在、設定存在、資料模型存在，不能單獨證明外部服務成功或資料已儲存。未測試標為未知，不會憑空標示失敗；規劃中的連線也會列在相關元件中。
       </div>
 
+      <section className="rounded-xl border border-gray-200 bg-white p-5" aria-labelledby="dependency-title">
+        <h3 id="dependency-title" className="text-xl font-semibold text-gray-900">27 個元件的修復相依順序</h3>
+        <p className="mt-2 text-sm text-gray-600">依下列編號處理；每個元件保留自己的實測狀態，尚缺授權或外部設定時停止該步驟。</p>
+        <ol className="mt-4 list-decimal space-y-4 pl-6">{dependencyOrder.map(group => <li key={group.name}>
+          <p className="font-semibold">{group.name}</p>
+          <ul className="mt-2 flex flex-wrap gap-2">{group.ids.map(id => <li key={id} data-dependency-component={id}><a href={`#component-${id}`} className="text-[#355C46] underline">{architectureComponents[id].name}</a> <StatusBadge status={architectureComponents[id].status} /></li>)}</ul>
+          <p className="mt-2 text-sm leading-6 text-gray-600">{group.requirement}</p>
+        </li>)}</ol>
+      </section>
+
       <section className="rounded-xl border border-gray-200 bg-white p-5" aria-labelledby="discovery-title">
         <h3 id="discovery-title" className="text-xl font-semibold text-gray-900">每週新增服務與連線自動盤點</h3>
         <p className="mt-2 text-sm leading-6 text-gray-600">最近來源掃描：{architectureDiscovery.generatedAt ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'long' }).format(new Date(architectureDiscovery.generatedAt)) : '尚未掃描'}（美國洛杉磯時間）。這是來源掃描時間，不是服務測試時間。</p>
-        <p className="mt-2 text-sm leading-6 text-gray-600">自動發現本機服務路由與固定網址的程式碼呼叫；動態網址、遠端主機、資料庫及外部服務須另提供驗證。Ubuntu 主機與資料庫伺服器維持規劃中，直到有經審核的實際連通證據。</p>
+        <p className="mt-2 text-sm leading-6 text-gray-600">自動發現本機服務路由與固定網址的程式碼呼叫；動態網址、遠端主機、資料庫及外部服務須另提供驗證。Ubuntu 主機與資料庫伺服器依目前環境的唯讀實測顯示；本機結果不代表正式環境。</p>
         <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#355C46]">查看安全盤點摘要：{architectureDiscovery.routes.length} 個服務元件、{architectureDiscovery.connections.length} 條呼叫</summary>
           <ul className="mt-3 space-y-3 text-sm leading-6">{architectureDiscovery.routes.map(route => <li key={route.path} className="rounded-lg border p-3"><p className="font-semibold text-gray-900">服務元件：<code className="break-all">{route.path}</code></p><p>狀態：{route.status === 'partly_connected' ? '部分連接（有來源對應，尚無完整流程證據）' : '未知（未發現可確認的固定網址呼叫）'}</p><p>相關呼叫元件：{[...new Set(architectureDiscovery.connections.filter(item => item.handler === route.file).map(item => item.caller))].join('、') || '尚未確認'}</p><p>方法：{route.methods.join('、') || '未辨識'}。證據：<code className="break-all">{route.file}</code></p><p>交換資料：服務請求與回應；不收集或展示內容。最後服務測試：尚無紀錄。</p><p>缺少條件：仍需執行授權與實際服務測試。安全錯誤訊息：未記錄可核對的失敗訊息。</p></li>)}</ul>
           <ul className="mt-3 space-y-3 text-sm leading-6">{architectureDiscovery.connections.map((connection, index) => <li key={`${connection.caller}-${connection.line}-${index}`} className="rounded-lg border p-3"><p className="font-semibold text-gray-900">連線：<code className="break-all">{connection.caller}</code> → <code className="break-all">{connection.path}</code></p><p>狀態：{connection.status === 'partly_connected' ? '部分連接（僅來源對應，尚未實測）' : '部分連接（尚缺可對應的處理端）'}</p><p>交換資料：{connection.method} 請求與服務回應；內容未擷取。證據：來源第 {connection.line} 行{connection.handler ? `；處理端 ${connection.handler}` : '；處理端尚待確認'}。</p><p>最後服務測試：尚無紀錄。缺少條件：{connection.handler ? '仍需實際服務與授權驗證。' : '補齊對應請求方法的服務處理端。'}</p><p>安全錯誤訊息：{connection.handler ? '未記錄可核對的失敗訊息。' : '找不到可確認的對應處理端。'}</p></li>)}</ul>
@@ -105,7 +126,7 @@ export default function ArchitectureMap({ kioskTest, liveReport, productionRevie
                   <div><dt className="font-semibold text-gray-900">支持證據（相關程式碼）</dt><dd className="mt-2"><EvidenceList evidence={component.evidence} /></dd></div>
                   <div><dt className="font-semibold text-gray-900">最後測試時間與範圍</dt><dd className="mt-1"><LastTest test={testFor('component', id, component.lastTest)} /></dd></div>
                   <div><dt className="font-semibold text-gray-900">缺少條件或待驗證事項</dt><dd className="mt-1 text-gray-700">{component.missingRequirement}</dd></div>
-                  <div><dt className="font-semibold text-gray-900">安全錯誤訊息</dt><dd className="mt-1 text-gray-600">{component.safeError ? '來源狀態需要重新確認，請執行安全檢查。' : '未記錄可核對的失敗訊息。'}</dd></div>
+                  <div><dt className="font-semibold text-gray-900">安全錯誤訊息</dt><dd className="mt-1 text-gray-600">{component.safeError || '未記錄可核對的失敗訊息。'}</dd></div>
                 </dl>
               </details>
               <FileRecoveryEvidence review={fileReview} kind="component" id={id} />
