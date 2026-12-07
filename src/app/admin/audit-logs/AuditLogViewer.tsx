@@ -1,6 +1,7 @@
 'use client'
 
 import { chineseText } from '@/lib/chinese'
+import AuditOutcome from '@/components/admin/AuditOutcome'
 
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
@@ -97,6 +98,7 @@ export default function AuditLogViewer() {
           <p className="text-xs font-semibold uppercase text-[#718078]">系統管理／安全性</p>
           <h1 className="mt-2 text-2xl font-semibold text-[#203c33]">稽核紀錄</h1>
           <p className="mt-1 text-sm text-gray-600">檢視診所作業的存取及變更紀錄。</p>
+          <p className="mt-1 text-xs text-gray-500">結果代表事件發生當時的狀態。示範事件會另行標示；後續修復不會改寫歷史結果。</p>
           <p className="mt-1 max-w-3xl text-xs text-gray-500">雜湊驗證僅提供竄改跡象，不能取代存取控制、安全儲存、監控、備份或法規遵循程序。</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -142,7 +144,7 @@ export default function AuditLogViewer() {
                 <td className="px-4 py-3 text-gray-700">{chineseText(event.actorRole)}</td>
                 <td className="px-4 py-3 font-medium text-gray-800">{chineseText(event.action)}</td>
                 <td className="px-4 py-3 font-mono text-xs text-gray-600">{event.resourceId || '—'}</td>
-                <td className="px-4 py-3">{chineseText(event.outcome)}</td>
+                <td className="px-4 py-3"><AuditOutcome outcome={event.outcome} source={event.source} /></td>
                 <td className="px-4 py-3 font-mono text-xs text-gray-600">{event.sessionId || '—'}</td>
                 <td className="px-4 py-3 text-gray-700">{event.summary}</td>
                 <td className="max-w-64 break-all px-4 py-3 font-mono text-[10px] text-gray-600">{event.previousHash || '—'}</td>

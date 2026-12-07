@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T04:46:45.131Z",
-  "workflowSourceDigest": "56dc94c594d623bfed6b52effc6ad889f003ec8e6d9ddc9b4981793caa6e8549",
+  "generatedAt": "2026-12-07T04:58:08.632Z",
+  "workflowSourceDigest": "13e218985840ee610b0a6b86bdc6af8f143ca99984ae2e6c8011b61b741cda58",
   "evidence": {
     "src/components/appointment/AppointmentForm.tsx|fetch /api/appointments": {
       "valid": true,
@@ -52,7 +52,7 @@
     },
     "src/app/admin/audit-logs/AuditLogViewer.tsx|fetch / verifyChain": {
       "valid": true,
-      "line": 52
+      "line": 53
     },
     "src/app/api/admin/audit-logs/route.ts|authorizeAuditLogAccess": {
       "valid": true,
@@ -697,7 +697,7 @@
     },
     {
       "caller": "src/app/admin/audit-logs/AuditLogViewer.tsx",
-      "line": 84,
+      "line": 85,
       "path": "/api/admin/audit-logs/verify-chain",
       "method": "GET",
       "handler": "src/app/api/admin/audit-logs/verify-chain/route.ts",
