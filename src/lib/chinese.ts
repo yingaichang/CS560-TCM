@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 // Display labels only: submitted values and stored records keep their original identifiers.
 const labels: Record<string, string> = {
+  "patient_reported": "病人自述",
 "read": "讀取",
 "read_list": "讀取清單",
 "create": "新增",

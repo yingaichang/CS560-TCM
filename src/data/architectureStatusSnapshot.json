@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-26T04:58:58.675Z",
-  "workflowSourceDigest": "0440ae0f7483adaa8ec162a53222c58c954c83139e5381d602f2db4aaa10154d",
+  "generatedAt": "2026-12-07T04:46:45.131Z",
+  "workflowSourceDigest": "56dc94c594d623bfed6b52effc6ad889f003ec8e6d9ddc9b4981793caa6e8549",
   "evidence": {
     "src/components/appointment/AppointmentForm.tsx|fetch /api/appointments": {
       "valid": true,
@@ -8,7 +8,7 @@
     },
     "src/app/api/appointments/route.ts|POST": {
       "valid": true,
-      "line": 79
+      "line": 80
     },
     "src/app/layout.tsx|ClerkProvider": {
       "valid": true,
@@ -44,7 +44,7 @@
     },
     "src/app/admin/appointments/page.tsx|fetchAppointments / AppointmentUpdates": {
       "valid": true,
-      "line": 98
+      "line": 100
     },
     "src/app/api/appointments/[id]/route.ts|GET / PATCH / DELETE / authorizeEhrRequest": {
       "valid": true,
@@ -68,11 +68,11 @@
     },
     "src/app/ehr/EhrScreens.tsx|PatientDirectoryScreen / NewPatientScreen / IntakeScreen": {
       "valid": true,
-      "line": 31
+      "line": 33
     },
     "src/app/api/ehr/patients/route.ts|NODE_ENV === production": {
       "valid": true,
-      "line": 126
+      "line": 132
     },
     "src/app/api/ehr/intakes/route.ts|NODE_ENV === production": {
       "valid": true,
@@ -80,15 +80,15 @@
     },
     "src/app/api/ehr/patients/[id]/route.ts|include / encounters / clinicalNote / documents": {
       "valid": true,
-      "line": 53
+      "line": 54
     },
     "src/app/ehr/EhrScreens.tsx|PatientRecordRoute / StoredProfileTabs": {
       "valid": true,
-      "line": 308
+      "line": 310
     },
     "src/app/ehr/EhrScreens.tsx|ModuleScreen / ModuleTable / 新增看診紀錄": {
       "valid": true,
-      "line": 294
+      "line": 296
     },
     "prisma/schema.prisma|Encounter / ClinicalNote / Treatment / BillingRecord / Document": {
       "valid": true,
@@ -100,7 +100,7 @@
     },
     "src/app/ehr/EhrScreens.tsx|尚未開始問診 / 智慧語音問診": {
       "valid": true,
-      "line": 137
+      "line": 139
     },
     "prisma/schema.prisma|AiVoiceInterview": {
       "valid": true,
@@ -164,7 +164,7 @@
     },
     "src/app/api/ehr/patients/route.ts|providerAccess": {
       "valid": true,
-      "line": 85
+      "line": 91
     },
     "src/app/admin/layout.tsx|authorizeEhrRequest layout role check": {
       "valid": true,
@@ -172,7 +172,7 @@
     },
     "src/app/api/appointments/route.ts|prisma.$transaction / appointment.create": {
       "valid": true,
-      "line": 193
+      "line": 194
     },
     "prisma/schema.prisma|Appointment / Holiday / @@unique([doctorId, date, appointmentTime])": {
       "valid": true,
@@ -220,7 +220,7 @@
     },
     "src/app/api/ehr/patients/route.ts|patient.create / providerAccess": {
       "valid": true,
-      "line": 157
+      "line": 174
     },
     "src/app/api/ehr/intakes/route.ts|patientIntake.create / lifestyleEntry.upsert": {
       "valid": true,
@@ -228,7 +228,7 @@
     },
     "src/app/api/ehr/patients/[id]/route.ts|GET / PUT": {
       "valid": true,
-      "line": 41
+      "line": 42
     },
     "prisma/schema.prisma|Encounter / ClinicalNote / TcmAssessment / Treatment / BillingRecord / Document": {
       "valid": true,
@@ -236,7 +236,7 @@
     },
     "src/app/ehr/EhrScreens.tsx|ModuleScreen": {
       "valid": true,
-      "line": 294
+      "line": 296
     },
     "src/app/api/kiosk/checkin/route.ts|appointment.updateMany": {
       "valid": true,
@@ -392,7 +392,7 @@
     },
     "src/app/admin/appointments/page.tsx|patientId / updateAppointment": {
       "valid": true,
-      "line": 20
+      "line": 21
     },
     "src/app/api/appointments/[id]/route.ts|patientId / writeAuditLog": {
       "valid": true,
@@ -400,7 +400,7 @@
     },
     "src/app/ehr/EhrScreens.tsx|stable patient and intake submission keys": {
       "valid": true,
-      "line": 189
+      "line": 191
     },
     "src/app/ehr/EncounterQueueScreen.tsx|saveDraft / fetch /api/ehr/encounters": {
       "valid": true,
@@ -689,7 +689,7 @@
   "connections": [
     {
       "caller": "src/app/admin/appointments/page.tsx",
-      "line": 147,
+      "line": 150,
       "path": "/api/ehr/patients",
       "method": "GET",
       "handler": "src/app/api/ehr/patients/route.ts",
@@ -737,7 +737,7 @@
     },
     {
       "caller": "src/app/ehr/EhrScreens.tsx",
-      "line": 38,
+      "line": 40,
       "path": "/api/ehr/patients",
       "method": "GET",
       "handler": "src/app/api/ehr/patients/route.ts",
@@ -745,7 +745,7 @@
     },
     {
       "caller": "src/app/ehr/EhrScreens.tsx",
-      "line": 197,
+      "line": 199,
       "path": "/api/ehr/patients",
       "method": "GET",
       "handler": "src/app/api/ehr/patients/route.ts",
@@ -753,7 +753,7 @@
     },
     {
       "caller": "src/app/ehr/EhrScreens.tsx",
-      "line": 254,
+      "line": 256,
       "path": "/api/ehr/intakes",
       "method": "POST",
       "handler": "src/app/api/ehr/intakes/route.ts",
@@ -865,7 +865,7 @@
     },
     {
       "caller": "src/components/admin/PatientIntakeForm.tsx",
-      "line": 61,
+      "line": 66,
       "path": "/api/ehr/patients",
       "method": "POST",
       "handler": "src/app/api/ehr/patients/route.ts",

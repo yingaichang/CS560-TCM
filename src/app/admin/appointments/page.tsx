@@ -17,10 +17,11 @@ type Appointment = {
   createdAt: string
   checkedIn: boolean
   checkedInAt?: string | null
+  patientLinkingAvailable?: boolean
   patientId: string | null
   patient: { id: string; patientId: string; firstName: string; lastName: string } | null
   updatedAt: string
-  notifications?: Record<'admin' | 'patient', { state: string; attempts: number }>
+  notifications?: Record<'admin' | 'patient', { state: string; attempts: number }> | null
 }
 
 type AppointmentUpdates = {
@@ -86,6 +87,7 @@ export default function AdminAppointmentsPage() {
   const [editTime, setEditTime] = useState('')
   const pollInFlight = useRef(false)
   const [sendingNotification, setSendingNotification] = useState(false)
+  const [notificationsUnavailable, setNotificationsUnavailable] = useState(false)
 
   async function retryNotification(appointment: Appointment, kind: 'admin' | 'patient') {
     if (!window.confirm('確認寄送目前版本的預約通知？請先查證先前結果，避免重複郵件。')) return
@@ -124,6 +126,7 @@ export default function AdminAppointmentsPage() {
         return
       }
       setLoadError(null)
+      setNotificationsUnavailable(res.headers.get('X-Appointment-Notifications-Unavailable') === 'true')
       setAppointments(data)
       setHasMore(data.length === size)
     } catch (e) {
@@ -244,6 +247,7 @@ export default function AdminAppointmentsPage() {
 
       <div className="overflow-x-auto rounded-lg border bg-white p-4 shadow-sm">
         {actionError ? <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{actionError}</p> : null}
+        {notificationsUnavailable ? <p role="alert" className="mb-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">資料庫缺少通知紀錄資料表，無法查詢通知狀態或寄送通知。請聯絡系統管理員。</p> : null}
         {loadError ? (
           <div role="alert" className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
             {loadError}
@@ -277,7 +281,7 @@ export default function AdminAppointmentsPage() {
                 <tr key={a.id} className="border-t align-top">
                   <td className="py-3 align-top">{a.id}</td>
                   <td className="align-top">{a.name}</td>
-                  <td className="align-top">{a.patient ? `${a.patient.patientId} · ${a.patient.firstName} ${a.patient.lastName}` : '尚未連結'}</td>
+                  <td className="align-top">{a.patient ? `${a.patient.patientId} · ${a.patient.firstName} ${a.patient.lastName}` : a.patientLinkingAvailable === false ? '目前資料庫尚未支援病人連結' : '尚未連結'}</td>
                   <td className="align-top">{a.service}</td>
                   <td className="align-top">{new Date(a.date).toLocaleDateString('zh-TW')}</td>
                   <td className="align-top">{a.appointmentTime}</td>
@@ -366,6 +370,8 @@ export default function AdminAppointmentsPage() {
                 <label htmlFor="appointment-patient-link" className="text-sm text-gray-500">關聯既有病人</label>
                 <select
                   id="appointment-patient-link"
+                  disabled={selected.patientLinkingAvailable === false}
+                  aria-describedby={selected.patientLinkingAvailable === false ? 'appointment-patient-link-unavailable' : undefined}
                   value={selected.patientId || ''}
                   onChange={(event) => updateAppointment(selected.id, { patientId: event.target.value || null })}
                   className="mt-1 w-full rounded border px-3 py-2"
@@ -377,6 +383,7 @@ export default function AdminAppointmentsPage() {
                     </option>
                   ))}
                 </select>
+                {selected.patientLinkingAvailable === false && <p id="appointment-patient-link-unavailable" className="mt-1 text-sm text-gray-600">目前資料庫缺少病人連結欄位，暫時無法連結病人。既有預約資料仍可查看。</p>}
                 <p className="mt-1 text-xs text-gray-500">僅選擇經診所人員確認的既有病歷；系統不會依姓名或電話自動合併資料。</p>
               </div>
               <div>
@@ -390,11 +397,11 @@ export default function AdminAppointmentsPage() {
               <div className="md:col-span-2">
                 <p className="text-sm text-gray-500">看診原因 / 預約備註</p>
                 <textarea value={selected.message || ''} readOnly className="mt-1 h-28 w-full rounded border px-3 py-2" />
-                <div className="mt-3 space-y-2">{(['admin', 'patient'] as const).map(kind => {
+                {selected.notifications === null ? <p role="alert" className="mt-3 text-sm text-amber-800">資料庫缺少通知紀錄資料表，無法查詢通知狀態或寄送通知。請聯絡系統管理員。</p> : <div className="mt-3 space-y-2">{(['admin', 'patient'] as const).map(kind => {
                   const delivery = selected.notifications?.[kind] || { state: 'not_attempted', attempts: 0 }
                   const labels: Record<string, string> = { not_attempted: '此版本未嘗試', not_configured: '郵件未設定', sending: '處理中／待查證', sent: '郵件服務已接受', failed: '服務拒絕／連線失敗', unknown: '結果不明，請先查證', missing_recipient: '缺少收件人' }
                   return <div key={kind} className="text-sm">{kind === 'admin' ? '診所通知' : '病人通知'}：{labels[delivery.state] || '未知'}（{delivery.attempts} 次）{['not_attempted', 'failed', 'not_configured'].includes(delivery.state) && <button disabled={sendingNotification} className="ml-2 underline" onClick={() => void retryNotification(selected, kind)}>查證後寄送／重試</button>}</div>
-                })}</div>
+                })}</div>}
               </div>
             </div>
 

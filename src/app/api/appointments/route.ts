@@ -6,6 +6,7 @@ import { notifyNewAppointment, appointmentNotificationKey } from '@/lib/appointm
 import { CommandError, lockSoftwareWrites } from '@/lib/softwareCommands'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { isMissingAppointmentPatientId, isMissingAuditWebhookReceipt, legacyAppointmentListSelect } from '@/lib/appointmentReadCompatibility'
 
 const services = [
   '中醫內科調理',
@@ -263,15 +264,24 @@ export async function GET(request: NextRequest) {
       where.date = { gte: dayStart, lte: dayEnd }
     }
 
-    const appointments = await prisma.appointment.findMany({
+    const listOptions = {
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: 'desc' as const },
       take: Number.isInteger(takeParam) && takeParam > 0 ? Math.min(takeParam, 100) : 10,
       skip: Number.isFinite(skipParam) && skipParam > 0 ? skipParam : 0,
-      include: {
-        patient: { select: { id: true, patientId: true, firstName: true, lastName: true } },
-      },
-    })
+    }
+    const appointments = await (async () => {
+      try {
+        return await prisma.appointment.findMany({
+          ...listOptions,
+          include: { patient: { select: { id: true, patientId: true, firstName: true, lastName: true } } },
+        })
+      } catch (error) {
+        if (!isMissingAppointmentPatientId(error)) throw error
+        const legacy = await prisma.appointment.findMany({ ...listOptions, select: legacyAppointmentListSelect })
+        return legacy.map(appointment => ({ ...appointment, patientId: null, patient: null, patientLinkingAvailable: false }))
+      }
+    })()
 
     await writeAuditLog({
       userId: actor.userId,
@@ -283,7 +293,17 @@ export async function GET(request: NextRequest) {
       source: 'admin.appointments',
     })
 
-    const receipts = await prisma.auditWebhookReceipt.findMany({ where: { id: { in: appointments.flatMap(a => ['admin', 'patient'].map(kind => appointmentNotificationKey(a, kind as 'admin' | 'patient'))) } } })
+    let receipts
+    try {
+      receipts = await prisma.auditWebhookReceipt.findMany({ where: { id: { in: appointments.flatMap(a => ['admin', 'patient'].map(kind => appointmentNotificationKey(a, kind as 'admin' | 'patient'))) } } })
+    } catch (error) {
+      if (!isMissingAuditWebhookReceipt(error)) throw error
+      console.error('Appointment notification status unavailable: AuditWebhookReceipt table is missing.')
+      return NextResponse.json(
+        appointments.map(a => ({ ...a, notifications: null })),
+        { headers: { 'X-Appointment-Notifications-Unavailable': 'true' } }
+      )
+    }
     const byId = new Map(receipts.map(r => [r.id, r.provider]))
     return NextResponse.json(appointments.map(a => ({ ...a, notifications: Object.fromEntries(['admin', 'patient'].map(kind => {
       const saved = byId.get(appointmentNotificationKey(a, kind as 'admin' | 'patient'))

@@ -6,8 +6,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import AdminPageScaffold from '@/components/AdminPageScaffold'
+import PatientIntakeReadback from '@/components/admin/PatientIntakeReadback'
+import type { InitialIntakeReadback } from '@/lib/ehr/patientIntakeReadback'
 
-type PatientRecord = {
+type PatientRecord = Partial<InitialIntakeReadback> & {
   patientId: string
   firstName: string
   lastName: string
@@ -24,7 +26,7 @@ type PatientRecord = {
   } | null
 }
 
-const tabs = ['總覽', '過去病歷', '看診紀錄'] as const
+const tabs = ['總覽', '初診資料', '過去病歷', '看診紀錄'] as const
 type PatientTab = (typeof tabs)[number]
 
 export default function PatientProfilePage() {
@@ -161,6 +163,8 @@ export default function PatientProfilePage() {
                   ))}
                 </dl>
               </>
+            ) : activeTab === '初診資料' ? (
+              <PatientIntakeReadback intake={patient.initialIntake} status={patient.initialIntakeStatus} />
             ) : (
               <div className="py-8 text-center">
                 <h2 className="text-lg font-semibold text-[#355C46]">{activeTab}</h2>

@@ -30,7 +30,24 @@ function LastTest({ test }: { test: TestRecord | null }) {
   </div>
 }
 
-export default function ArchitectureMap({ kioskTest, liveReport }: { kioskTest?: TestRecord | null; liveReport?: SystemConnectionReport } = {}) {
+type ProductionReview = {
+  sourceRevision: string
+  rows: { connectionId: string; status: string; testedAt: string | null; source: string; evidence: string; remainingRequirement: string }[]
+}
+type RecoveryReview = { connections: string[]; finishedAt: string; testSource: string; sourceRevision: string; passed: boolean }
+type FileRecoveryReview = { rows: { targetType: string; targetId: string; status: string; evidence: string; remainingRequirement: string; testedAt: string }[] }
+
+function FileRecoveryEvidence({ review, kind, id }: { review?: FileRecoveryReview; kind: string; id: string }) {
+  const row = review?.rows.find(item => item.targetType === kind && item.targetId === id)
+  if (!row) return null
+  return <div data-file-recovery={`${kind}-${id}`} className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm">
+    <p className="font-semibold">資料庫與檔案復原補充查核 · <StatusBadge status={row.status as ConnectionStatus} /></p>
+    <p className="mt-2">{row.evidence}</p><p>查核時間：<time dateTime={row.testedAt}>{row.testedAt}</time>（UTC）；未執行的步驟沒有成功測試紀錄。</p>
+    <p>剩餘條件：{row.remainingRequirement}</p><p>隔離證據不提升此列的正式流程狀態。</p>
+  </div>
+}
+
+export default function ArchitectureMap({ kioskTest, liveReport, productionReview, recoveryReview, fileReview }: { kioskTest?: TestRecord | null; liveReport?: SystemConnectionReport; productionReview?: ProductionReview; recoveryReview?: RecoveryReview; fileReview?: FileRecoveryReview } = {}) {
   const { components: architectureComponents, connections: architectureConnections } = withLiveSystemStatus(sourceComponents, sourceConnections, liveReport)
   // Runtime evidence overrides the bundled record, including explicit absence.
   const testFor = (kind: 'component' | 'connection', id: string, original: TestRecord | null) =>
@@ -91,6 +108,7 @@ export default function ArchitectureMap({ kioskTest, liveReport }: { kioskTest?:
                   <div><dt className="font-semibold text-gray-900">安全錯誤訊息</dt><dd className="mt-1 text-gray-600">{component.safeError ? '來源狀態需要重新確認，請執行安全檢查。' : '未記錄可核對的失敗訊息。'}</dd></div>
                 </dl>
               </details>
+              <FileRecoveryEvidence review={fileReview} kind="component" id={id} />
             </article>
           })}
         </div>
@@ -121,7 +139,13 @@ export default function ArchitectureMap({ kioskTest, liveReport }: { kioskTest?:
                 <div><dt className="font-semibold text-gray-900">安全錯誤訊息</dt><dd className="mt-1 text-gray-600">{connection.safeError || '未記錄可核對的失敗訊息。'}</dd></div>
                 <div><dt className="font-semibold text-gray-900">逐條流程證據</dt><dd className="mt-1">{connection.verification ? <><p>測試來源：{connection.verification.source}</p><p>{connection.verification.scope}</p><ul className="mt-2 space-y-2">{Object.entries(connection.verification.stages).map(([stage, value]) => <li key={stage}><strong>{({ service: '應用服務', record: '資料變更', managementScreen: '接收管理畫面', audit: '稽核事件', finalResult: '最終結果', negativeCase: '失敗／無權限／重複案例' } as Record<string, string>)[stage] || stage}：{value.status}</strong><p>{value.detail}</p></li>)}</ul><details className="mt-2"><summary>可重跑測試參照</summary>{connection.verification.cases.map(test => <p key={test.id}><code>{test.id}</code> · {test.result} · <code>{test.evidence}</code></p>)}</details></> : <p>尚無符合目前程式版本的逐條測試。既有整批測試或程式碼路徑不能單獨標為已連接。</p>}</dd></div>
                 {connection.liveObservation && <div><dt className="font-semibold text-gray-900">獨立唯讀觀察</dt><dd>{connection.liveObservation.source} · {connection.liveObservation.status} · {connection.liveObservation.at}<p>{connection.liveObservation.detail}</p><p>此觀察不替代流程、管理畫面、稽核或遷移證據。</p></dd></div>}
+                {productionReview?.rows.filter(row => row.connectionId === connection.id).map(row => <div key={row.connectionId} data-production-review={row.connectionId} className="rounded border border-amber-200 bg-amber-50 p-3">
+                  <dt className="font-semibold text-gray-900">正式環境流程驗收（獨立於隔離測試）</dt>
+                  <dd className="mt-2 space-y-2"><StatusBadge status={row.status as ConnectionStatus} /><p>證據：{row.evidence}</p><p>測試時間：{row.testedAt ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'long' }).format(new Date(row.testedAt)) : '未執行，無測試時間'}（美國洛杉磯時間）</p><p>實際來源：{row.source}；歷史來源版本：<code>{productionReview.sourceRevision.slice(0, 7)}</code></p><p>剩餘條件：{row.remainingRequirement}</p><p>此紀錄不將該連線提升為正式完整驗收通過。</p></dd>
+                </div>)}
+                {recoveryReview?.connections.includes(connection.id) && <div data-isolated-recovery={connection.id} className="rounded border border-blue-200 bg-blue-50 p-3"><dt className="font-semibold">隔離聯絡流程補充證據</dt><dd className="mt-2 space-y-1"><p>狀態：{recoveryReview.passed ? '通過隔離範圍；正式流程仍待驗證' : '隔離測試未通過'}</p><p>來源：<code>{recoveryReview.testSource}</code>；受測版本：<code>{recoveryReview.sourceRevision.slice(0, 7)}</code></p><p>完成時間：<time dateTime={recoveryReview.finishedAt}>{new Intl.DateTimeFormat('zh-TW', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'long' }).format(new Date(recoveryReview.finishedAt))}</time>（美國洛杉磯時間）</p><p>上方逐例記錄包含實際處理器、接收元件與 PostgreSQL；授權使用合成角色，未驗證正式登入、正式瀏覽器、正式重啟或正式資料庫故障。</p><p>剩餘條件：完成該列正式環境驗收要求；此證據不提升正式狀態。</p></dd></div>}
               </dl>
+              <FileRecoveryEvidence review={fileReview} kind="connection" id={connection.id} />
               <details className="mt-3 border-t border-gray-100 pt-3">
                 <summary className="cursor-pointer text-sm font-semibold text-[#355C46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355C46]">支持證據與下一步</summary>
                 <div className="mt-3"><EvidenceList evidence={connection.evidence} /></div>

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "workflow": "公開聯絡表單 → Ubuntu → 正式 Contact → 受保護收件匣 → 集中稽核",
+  "checkedAt": "2026-11-30T04:46:36.581665Z",
+  "sourceRevision": "4f5b4347961d2fdadd69ff646b7f7052892bc62e",
+  "status": "blocked",
+  "isolatedRecoveryEvidence": "src/data/contactRecoveryVerification.json",
+  "savedRecordId": null,
+  "savedRecordTimestamp": null,
+  "productionWritePerformed": false,
+  "restartPerformed": false,
+  "databaseOutagePerformed": false,
+  "blockers": [
+    "異機備份與異機還原尚未驗證，未跨越正式變更前置條件。",
+    "瀏覽器控制服務無法使用；未取得可操作的已授權管理員工作階段。",
+    "有效聯絡表單提交會嘗試郵件通知，供應商及實際通知驗收尚未就緒。"
+  ],
+  "cases": [
+    { "id": "public-page", "status": "passed", "testedAt": "2026-11-30T04:46:26.858436Z", "source": "Public HTTP observation", "detail": "公開首頁 HTTP 200；不是瀏覽器表單操作證據。" },
+    { "id": "invalid-input", "status": "passed", "testedAt": "2026-11-30T04:46:26.915529Z", "source": "Public HTTP observation", "detail": "錯誤型別的聯絡欄位收到 HTTP 400；前後資料庫內容摘要未變。" },
+    { "id": "anonymous-access", "status": "inconclusive", "testedAt": "2026-11-30T04:46:26.954511Z", "source": "Public HTTP observation", "detail": "匿名收件匣及狀態頁均回 HTTP 404，未取得受保護內容；不能單憑 404 證明角色授權正確。" },
+    { "id": "existing-audit-chain", "status": "passed", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Read-only production verifyAuditChain()", "detail": "既有正式稽核鏈驗證為 true；不是新提交事件的稽核證據。" },
+    { "id": "old-database", "status": "inconclusive", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Read-only PostgreSQL before/after comparison", "detail": "正式庫與舊原生 PostgreSQL 各表筆數及內容摘要未變。未建立正式測試紀錄，因此尚未證明新增時只寫正式庫。" },
+    { "id": "saved-record-and-screen", "status": "not_tested", "testedAt": null, "source": "Not executed", "detail": "隔離副本已保存虛構紀錄、實際建立時間與稽核關聯，接收元件讀回通過，詳見下方隔離證據。正式庫仍無新紀錄，授權瀏覽器接收畫面尚未驗證。" },
+    { "id": "restart-read", "status": "not_tested", "testedAt": null, "source": "Not executed", "detail": "隔離測試在全新處理程序與資料庫連線恢復後讀回同一識別碼及建立時間；不是正式 Next.js 服務重啟，正式重啟讀回尚未執行。" },
+    { "id": "duplicate-action", "status": "not_tested", "testedAt": null, "source": "Not executed", "detail": "新隔離聯絡流程測試確認相同提交只存一筆，變更內容沿用同一提交識別碼回 409；正式瀏覽器重複操作尚未執行。" },
+    { "id": "failed-save", "status": "not_tested", "testedAt": null, "source": "Not executed", "detail": "新隔離 PostgreSQL 觸發器注入稽核儲存失敗後，真實處理器回 500，聯絡紀錄、稽核與鏈頭全部回滾。未對正式庫注入失敗。" },
+    { "id": "database-outage", "status": "not_tested", "testedAt": null, "source": "Not executed", "detail": "新隔離測試切斷資料庫網路後，實際讀取及儲存回 500，接收元件顯示錯誤且不展示虛假資料；恢復連線後讀回成功。正式庫未中斷。" }
+  ],
+  "rows": [
+    { "connectionId": "contact-submit", "status": "partly_connected", "testedAt": "2026-11-30T04:46:26.915529Z", "source": "Public HTTP observation", "evidence": "公開首頁 200；錯誤欄位 POST /api/contact 回 400。無有效提交或瀏覽器操作。", "remainingRequirement": "備份條件完成後，以虛構資料從公開表單提交並記錄結果。" },
+    { "connectionId": "contact-storage", "status": "partly_connected", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Read-only PostgreSQL observation", "evidence": "正式 Contact 0 筆；正式庫與舊庫前後摘要未變。沒有新紀錄或 savedAt。", "remainingRequirement": "驗證新紀錄識別碼、實際時間、欄位值與舊庫無新增。" },
+    { "connectionId": "contact-mail", "status": "unknown", "testedAt": null, "source": "Not executed", "evidence": "本次未寄信，也未重新驗證郵件供應商。", "remainingRequirement": "可用供應商及核准的通知測試安排；不得把資料存檔視為郵件送達。" },
+    { "connectionId": "contact-audit", "status": "partly_connected", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Read-only production verifyAuditChain()", "evidence": "既有稽核鏈驗證 true；未建立可關聯新 Contact 的提交事件。", "remainingRequirement": "新提交與集中稽核同交易保存，核對 resourceId、事件與實際時間。" },
+    { "connectionId": "audit-storage", "status": "partly_connected", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Read-only PostgreSQL and audit-chain observation", "evidence": "正式 AuditLog 166 筆；本次前後內容未變，既有鏈完整。", "remainingRequirement": "核對新流程事件持久化，失敗時資料、收據與稽核一併回滾。" },
+    { "connectionId": "audit-view", "status": "unknown", "testedAt": null, "source": "Not executed", "evidence": "未取得已登入管理員的集中稽核畫面。", "remainingRequirement": "可操作的授權瀏覽器工作階段，從畫面核對新紀錄與稽核關聯。" },
+    { "connectionId": "admin-guard", "status": "partly_connected", "testedAt": "2026-11-30T04:46:26.954511Z", "source": "Anonymous public HTTP observation", "evidence": "受保護頁匿名 HTTP 404；不能區分路由缺失與正確拒絕。", "remainingRequirement": "在相同有效路由比較授權管理員與未授權角色結果，確認拒絕原因。" },
+    { "connectionId": "identity-session", "status": "unknown", "testedAt": null, "source": "Not executed", "evidence": "瀏覽器控制服務無法使用，未驗證真實登入工作階段。", "remainingRequirement": "恢復瀏覽器控制並取得既有授權工作階段，不繞過登入。" },
+    { "connectionId": "ubuntu-application", "status": "partly_connected", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Docker runtime metadata and public HTTP observation", "evidence": "Ubuntu web 容器執行中；公開首頁 200。未重新啟動或重啟後讀回。", "remainingRequirement": "備份條件完成後重啟應用程式，從接收畫面讀回相同測試紀錄。" },
+    { "connectionId": "ubuntu-database", "status": "partly_connected", "testedAt": "2026-11-30T04:46:36.581665Z", "source": "Read-only runtime target and PostgreSQL observation", "evidence": "應用程式指向 Docker PostgreSQL 正式庫，35 個應用程式資料表；未測正式新增或中斷。", "remainingRequirement": "完成正式保存、重啟持久化及隔離故障測試；不得停止正式資料庫測試。" },
+    { "connectionId": "database-migration", "status": "unknown", "testedAt": null, "source": "Not executed", "evidence": "本次未套用或登記正式遷移；隔離基準驗證另列，不代表正式已套用。", "remainingRequirement": "異機復原驗證完成後，依已審閱遷移方案另行執行與驗證。" }
+  ]
+}

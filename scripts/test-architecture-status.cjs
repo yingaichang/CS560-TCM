@@ -28,6 +28,20 @@ function load(file, overrides) {
 async function main() {
   const verificationFile = 'src/data/architectureStatusVerification.json'
   const verification = JSON.parse(fs.readFileSync(verificationFile, 'utf8'))
+  const productionReview = JSON.parse(fs.readFileSync('src/data/productionWorkflowReview.json', 'utf8'))
+  const recoveryReview = JSON.parse(fs.readFileSync('src/data/contactRecoveryVerification.json', 'utf8'))
+  const fileReview = JSON.parse(fs.readFileSync('src/data/fileRecoveryVerification.json', 'utf8'))
+  assert.equal(fileReview.overallStatus, 'incomplete')
+  assert.equal(fileReview.cases.length, 13)
+  assert.ok(fileReview.cases.every(item => item.status === 'passed' && Number.isFinite(Date.parse(item.testedAt))))
+  for (const key of ['productionWritePerformed', 'productionRestartPerformed', 'normalDeploymentPerformed', 'visibleApplicationAccessVerified', 'offHostRestoreVerified']) assert.equal(fileReview[key], false)
+  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(fileReview.testSource)).digest('hex'), fileReview.testScriptSha256)
+  assert.equal(recoveryReview.passed, true)
+  assert.equal(recoveryReview.productionWritePerformed, false)
+  assert.equal(recoveryReview.productionRestartPerformed, false)
+  assert.equal(recoveryReview.productionOutagePerformed, false)
+  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(recoveryReview.testSource)).digest('hex'), recoveryReview.testScriptSha256)
+  assert.ok(recoveryReview.runs.every(run => run.passed && run.cases.every(test => test.passed && Number.isFinite(Date.parse(test.testedAt)))))
   const map = load('src/lib/architectureMap.ts', {
     '@/data/architectureStatusVerification.json': verification,
     '@/data/softwareConnectionVerification.json': JSON.parse(fs.readFileSync('src/data/softwareConnectionVerification.json', 'utf8')),
@@ -41,6 +55,24 @@ async function main() {
     './ArchitectureAutoRefresh': { __esModule: true, default: () => null },
   }).default
   const connectionIds = map.architectureConnections.map((connection) => connection.id)
+  assert.equal(productionReview.status, 'blocked')
+  assert.equal(productionReview.savedRecordId, null)
+  assert.equal(productionReview.savedRecordTimestamp, null)
+  assert.equal(new Set(productionReview.rows.map(row => row.connectionId)).size, productionReview.rows.length)
+  assert.deepEqual(productionReview.rows.map(row => row.connectionId).sort(), [
+    'contact-submit', 'contact-storage', 'contact-mail', 'contact-audit', 'audit-storage', 'audit-view',
+    'admin-guard', 'identity-session', 'ubuntu-application', 'ubuntu-database', 'database-migration',
+  ].sort(), 'Every affected production workflow connection needs a review row')
+  for (const test of productionReview.cases) {
+    if (test.status === 'not_tested') assert.equal(test.testedAt, null)
+  }
+  for (const row of productionReview.rows) {
+    assert.ok(connectionIds.includes(row.connectionId), `Unknown production review connection ${row.connectionId}`)
+    assert.ok(['partly_connected', 'unknown', 'failed'].includes(row.status), 'Partial observations must not promote production workflow success')
+    assert.ok(row.evidence && row.remainingRequirement && row.source)
+    if (row.source === 'Not executed') assert.equal(row.testedAt, null, 'Untested rows must not inherit the report timestamp')
+    else assert.ok(Number.isFinite(Date.parse(row.testedAt)))
+  }
   assert.equal(new Set(connectionIds).size, connectionIds.length, 'Connection IDs must be unique')
   const usedComponents = new Set()
   assert.deepEqual(Object.keys(map.systemStatuses).sort(), ['connected', 'partly_connected', 'planned', 'unknown', 'failed'].sort())
@@ -136,6 +168,9 @@ async function main() {
       '@/lib/architectureStatusAccess': { canViewArchitectureStatus },
       '@/lib/readKioskTestReport': { readKioskTestReport: () => { reportReads++; return null } },
       '@/lib/architectureMap': map,
+      '@/data/productionWorkflowReview.json': productionReview,
+      '@/data/contactRecoveryVerification.json': recoveryReview,
+      '@/data/fileRecoveryVerification.json': fileReview,
       '@/lib/systemConnections': { getSystemConnections: async () => { connectionReads++; return { checkedAt: new Date().toISOString(), environment: 'local', databaseKind: 'sqlite', checks: [] } } },
       'next/navigation': { notFound: () => { throw new Error('NOT_FOUND') } },
       'next/link': { __esModule: true, default: ({ children, href, ...props }) => React.createElement('a', { href, ...props }, children) },
@@ -146,11 +181,21 @@ async function main() {
       assert.equal(connectionReads, 0, 'Denied requests must not execute service probes')
     } else {
       const html = renderToStaticMarkup(await page.default())
+      for (const row of fileReview.rows) assert.ok(html.includes(`data-file-recovery="${row.targetType}-${row.targetId}"`), `Missing file recovery evidence row ${row.targetId}`)
+      assert.ok(html.includes('完整流程未完成'))
+      assert.ok(html.includes('未驗證應用稽核鏈'))
       assert.equal(reportReads, 1, 'Authorized page must read current test evidence')
       assert.equal(connectionReads, 1)
       for (const text of ['系統架構狀態總覽', '臨時開發工具', '已連接', '部分連接', '規劃中', '未知', '失敗', '目前部署的實際連線檢查']) {
         assert.ok(html.includes(text), `Administrator view missing ${text}`)
       }
+      assert.ok(html.includes('正式環境單一流程驗收：受阻，尚未完成'))
+      for (const row of productionReview.rows) assert.ok(html.includes(`data-production-review="${row.connectionId}"`), `Production review missing ${row.connectionId}`)
+      assert.ok(html.includes('未執行，無測試時間'))
+      assert.ok(html.includes('隔離聯絡流程與故障復原測試：通過列明範圍'))
+      for (const id of recoveryReview.connections) assert.ok(html.includes(`data-isolated-recovery="${id}"`))
+      assert.ok(html.includes(recoveryReview.fictionalRecordEvidence.savedAt))
+      assert.ok(html.includes('新程序讀回不是正式 Next.js 服務重啟'))
     }
     assert.equal(page.dynamic, 'force-dynamic')
     assert.deepEqual(page.metadata.robots, { index: false, follow: false })

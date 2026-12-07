@@ -68,3 +68,10 @@ prisma/schema.production.prisma
 
 # TypeScript
 *.tsbuildinfo
+
+# Debug output
+.diagnostic-dev-logs/
+build-output.txt
+build-stdout.log
+build-stderr.log
+response_body.txt

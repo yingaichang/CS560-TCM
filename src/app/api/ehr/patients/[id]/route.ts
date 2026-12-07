@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { readInitialIntake } from '@/lib/ehr/patientIntakeReadback'
 import { authorizeEhrRequest } from '@/lib/ehrAuthorization'
 import { prisma } from '@/lib/prisma'
 import { writeAuditLog } from '@/lib/auditLog'
@@ -89,7 +90,13 @@ export async function GET(request: NextRequest, { params }: PatientRouteContext)
       source: 'ehr.patient-profile',
   })
 
-  return NextResponse.json({ patient })
+  // Independently read the original valid intake; the recent-five list remains unchanged.
+  const intakeSources = await prisma.patientIntake.findMany({
+    where: { patientId: patient.id, additionalInformation: { not: null } },
+    select: { id: true, createdAt: true, additionalInformation: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  })
+  return NextResponse.json({ patient: { ...patient, ...readInitialIntake(intakeSources) } })
 }
 
 export async function PUT(request: NextRequest, { params }: PatientRouteContext) {
@@ -196,7 +203,7 @@ export async function PUT(request: NextRequest, { params }: PatientRouteContext)
     return NextResponse.json({ patient })
   } catch (error) {
     if (error instanceof CommandError) return NextResponse.json({ error: error.message }, { status: error.status })
-    console.error('Error updating patient:', error)
+    console.error('Patient update failed')
     return NextResponse.json({ error: 'Unable to update patient. Please try again.' }, { status: 500 })
   }
 }

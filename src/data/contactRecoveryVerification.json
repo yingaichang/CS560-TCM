@@ -1,0 +1,117 @@
+{
+  "sourceRevision": "4f5b4347961d2fdadd69ff646b7f7052892bc62e",
+  "scope": "Isolated Ubuntu PostgreSQL, real deployed contact handlers and receiving component; synthetic authorization, no browser or production write",
+  "productionWritePerformed": false,
+  "productionRestartPerformed": false,
+  "productionOutagePerformed": false,
+  "runs": [
+    {
+      "passed": true,
+      "mode": "submit",
+      "cases": [
+        {
+          "id": "invalid-input",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:24.114Z"
+        },
+        {
+          "id": "create-and-audit-reference",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:24.147Z"
+        },
+        {
+          "id": "duplicate-and-conflict",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:24.172Z"
+        },
+        {
+          "id": "unauthorized-synthetic-actors",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:24.174Z"
+        },
+        {
+          "id": "receiving-component-and-read",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:24.423Z"
+        },
+        {
+          "id": "failed-save-rolls-back-contact-and-audit",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:24.455Z"
+        }
+      ],
+      "source": "Isolated deployed handlers, PostgreSQL and receiving component; synthetic authorization; no production or browser claim"
+    },
+    {
+      "passed": true,
+      "mode": "read-after-restart",
+      "cases": [
+        {
+          "id": "fresh-handler-process-reads-same-id-time-and-screen",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:27.091Z"
+        }
+      ],
+      "source": "Isolated deployed handlers, PostgreSQL and receiving component; synthetic authorization; no production or browser claim"
+    },
+    {
+      "passed": true,
+      "mode": "outage",
+      "cases": [
+        {
+          "id": "database-outage-save-fails",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:29.632Z"
+        },
+        {
+          "id": "database-outage-receiving-screen-shows-error",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:30.281Z"
+        }
+      ],
+      "source": "Isolated deployed handlers, PostgreSQL and receiving component; synthetic authorization; no production or browser claim"
+    },
+    {
+      "passed": true,
+      "mode": "read-after-restart",
+      "cases": [
+        {
+          "id": "fresh-handler-process-reads-same-id-time-and-screen",
+          "passed": true,
+          "testedAt": "2026-11-30T05:13:32.724Z"
+        }
+      ],
+      "source": "Isolated deployed handlers, PostgreSQL and receiving component; synthetic authorization; no production or browser claim"
+    }
+  ],
+  "startedAt": "2026-11-30T05:13:18.023016+00:00",
+  "testScriptSha256": "04b70714cb25f1181958df2454e339050daf342aff13cbe1154e6c02f7c4e09e",
+  "fictionalRecordEvidence": {
+    "recordId": "cmx2tbhco0001114737emvqyh",
+    "savedAt": "2026-11-30T05:13:24.121Z",
+    "auditEventId": "313e379c-e79d-4411-a083-212c71727a25",
+    "auditAt": "2026-11-30T05:13:24.133Z"
+  },
+  "passed": true,
+  "finishedAt": "2026-11-30T05:13:33.391189+00:00",
+  "connections": [
+    "contact-submit",
+    "contact-storage",
+    "contact-audit",
+    "audit-storage",
+    "audit-view",
+    "admin-guard",
+    "ubuntu-application",
+    "ubuntu-database"
+  ],
+  "testSource": "scripts/test-contact-recovery.cjs",
+  "postRunProductionCheck": {
+    "checkedAt": "2026-11-30T05:15:58.790235Z",
+    "officialContacts": 0,
+    "oldNativeContacts": 0,
+    "officialAppointments": 2,
+    "oldNativeAppointments": 2,
+    "remainingTestContainers": 0,
+    "scope": "No contact test record entered either application database; this does not prove routing of a new official record"
+  }
+}

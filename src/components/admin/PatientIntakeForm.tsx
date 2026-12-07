@@ -2,19 +2,25 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { chineseText } from '@/lib/chinese'
-import { fieldIsVisible, intakeSteps, validateIntakeStep } from '@/lib/ehr/patientIntakeForm'
+import PatientIntakeFields from './PatientIntakeFields'
+import PatientIntakeReadback from './PatientIntakeReadback'
+import { intakeSteps, makeIntakeSubmission, validateIntakeStep } from '@/lib/ehr/patientIntakeForm'
 
-const inputClassName = 'mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#355C46] focus:ring-2 focus:ring-[#355C46]/15'
 
 export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'admin' | 'ehr' }) {
   const [step, setStep] = useState(0)
-  const [values, setValues] = useState<Record<string, string>>({})
+  const [values, setValues] = useState<Record<string, string>>({ country: '美國' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [authorizationError, setAuthorizationError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<{ id: string; patientId: string } | null>(null)
+  const router = useRouter()
+  const [duplicateWarning,setDuplicateWarning]=useState(false)
+  const [duplicateAcknowledged,setDuplicateAcknowledged]=useState(false)
+  const pendingSubmission=useRef<{body:string;key:string}|null>(null)
   const keys = useRef(new Map<string, string>())
   const saving = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -49,23 +55,24 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
     }
     saving.current = true
     setBusy(true)
-    // Omit conditional fields that no longer apply, including previous insurance details.
-    const answers = Object.fromEntries(intakeSteps.flatMap(section => section.fields)
-      .filter(field => fieldIsVisible(field, values)).map(field => [field.name, (values[field.name] || '').trim()]))
-    const profileNames = intakeSteps.slice(0, 3).flatMap(section => section.fields.map(field => field.name))
-    const payload = { ...Object.fromEntries(profileNames.map(name => [name, answers[name]])), requireCompleteProfile: true, intake: answers }
+    // Hidden values are deliberately retained and marked inactive in review/readback.
+    const payload = {...makeIntakeSubmission(values),duplicateAcknowledged}
     try {
-      const body = JSON.stringify(payload)
+      // Ambiguous failures must retry the identical command, even after local edits.
+      const body = pendingSubmission.current?.body || JSON.stringify(payload)
       const key = keys.current.get(body) || crypto.randomUUID()
       keys.current.set(body, key)
+      pendingSubmission.current={body,key}
       const response = await fetch('/api/ehr/patients', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body })
       const result = await response.json()
       if (!response.ok) {
+        if(response.status<500){pendingSubmission.current=null;keys.current.delete(body)}
+        if(response.status===409){setDuplicateWarning(true);setDuplicateAcknowledged(false)}
         const apiErrors = Object.fromEntries(Object.entries(result.fieldErrors || {}).map(([name, message]) => {
           const translated = String(chineseText(String(message)))
           return [name, /[\u3400-\u9fff]/.test(translated) ? translated : '請檢查此欄位的內容或格式。']
         }))
-        const firstStep = intakeSteps.findIndex(section => section.fields.some(field => apiErrors[field.name]))
+        const firstStep = intakeSteps.findIndex(section => section.fields.some(field => Object.keys(apiErrors).some(name=>name===field.name||name.startsWith(field.name+'.'))))
         if (firstStep >= 0) { setStep(firstStep); showErrors(apiErrors) }
         setAuthorizationError(response.status === 403)
         const translatedError = String(chineseText(result.error || ''))
@@ -73,8 +80,10 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
         return
       }
       setSaved(result.patient)
+      pendingSubmission.current=null
+      router.push(`${variant==='ehr'?'/ehr/patients':'/admin/patients'}/${encodeURIComponent(result.patient.id)}`)
     } catch {
-      setError('無法儲存病人資料，請檢查網路連線後重試。您填寫的內容仍保留於本頁。')
+      setError('無法儲存病人資料，請檢查網路連線後重試。您填寫的內容仍保留於本頁。重試會先確認上次送出的相同資料；後續修改請於儲存成功後另行更新。')
     } finally { saving.current = false; setBusy(false) }
   }
 
@@ -87,26 +96,18 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
   return <form lang="zh-Hant" ref={form} onSubmit={submit} noValidate className="space-y-6">
     <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
       <p className="text-sm font-medium text-[#355C46]" aria-live="polite">第 {step + 1} 步，共 {intakeSteps.length} 步：{current.title}</p>
+      {pendingSubmission.current&&<p role="status" className="mt-2 text-sm text-amber-800">上次送出的結果尚未確認。再次儲存會重試上次相同的資料；請先重試確認上次送出結果；確認期間暫停修改欄位，成功後可於病人頁更新資料。</p>}
       <div role="progressbar" aria-label="病人初診資料填寫進度" aria-valuemin={1} aria-valuemax={9} aria-valuenow={step + 1} className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#355C46] transition-all" style={{ width: `${((step + 1) / 9) * 100}%` }} /></div>
-      <p className="mt-3 text-sm text-gray-500">標示 * 的欄位為必填。切換步驟時會保留已填內容；按下「儲存病人資料」後才會正式儲存。</p>
+      <p className="mt-3 text-sm text-gray-500">標示 * 的欄位為必填，其餘為選填。切換步驟及隱藏條件欄位時均保留已填內容；隱藏值會在摘要標示為目前不適用。按下「儲存病人資料」後才會正式儲存。</p>
     </div>
     <section aria-labelledby="intake-step-title" className={variant === 'ehr' ? 'ehr-form-section' : 'rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6'}>
       <h2 id="intake-step-title" ref={heading} tabIndex={-1} className="text-lg font-semibold text-[#355C46] outline-none">{current.title}</h2>
       <p className="mt-1 text-sm leading-6 text-gray-500">{current.description}</p>
-      <fieldset disabled={busy} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+      {step === 8 && duplicateWarning && <div role="alert" className="mt-4 rounded border border-amber-300 bg-amber-50 p-4 text-sm"><p>可能存在重複病歷。請先於另一分頁查閱病人清單，避免重複建檔；系統不會自動合併。</p><label className="mt-3 flex gap-2"><input type="checkbox" checked={duplicateAcknowledged} onChange={event=>setDuplicateAcknowledged(event.target.checked)} />已人工核對，確認需建立另一位不同病人</label></div>}
+      {step === 8 && <details className="mt-5 rounded-md border border-gray-200 p-4"><summary className="cursor-pointer text-sm font-semibold text-[#355C46]">檢閱全部九個部分（送出前請展開確認）</summary><div className="mt-4"><PatientIntakeReadback intake={{id:'draft',createdAt:'',answers:makeIntakeSubmission(values).intake}} review variant={variant} /></div></details>}
+      <fieldset disabled={busy || Boolean(pendingSubmission.current)} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         <legend className="sr-only">{current.title}</legend>
-        {current.fields.filter(field => fieldIsVisible(field, values)).map(field => {
-          const id = `intake-${field.name}`
-          const props = { id, name: field.name, required: field.required, 'aria-invalid': Boolean(errors[field.name]), 'aria-describedby': errors[field.name] ? `${id}-error` : undefined, className: inputClassName }
-          return <div key={field.name} className={field.type === 'checkbox' ? 'md:col-span-2' : 'min-w-0'}>
-            <label htmlFor={id} className="block text-sm font-medium text-gray-700">{field.label}{field.required && <span className="text-red-600"> *</span>}</label>
-            {field.type === 'select' ? <select {...props} value={values[field.name] || ''} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))}><option value="">請選擇</option>{field.options?.map(option => <option key={option}>{option}</option>)}</select>
-              : field.type === 'textarea' ? <textarea {...props} rows={4} maxLength={field.maxLength || 2000} value={values[field.name] || ''} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))} />
-              : field.type === 'checkbox' ? <input {...props} className="mt-2 h-5 w-5 accent-[#355C46]" type="checkbox" checked={values[field.name] === 'true'} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.checked ? 'true' : '' }))} />
-              : <input {...props} type={field.type || 'text'} max={field.type === 'date' ? today : undefined} maxLength={field.maxLength || 2000} autoComplete={field.autoComplete || 'off'} value={values[field.name] || ''} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))} />}
-            {errors[field.name] && <p id={`${id}-error`} className="mt-1 text-sm text-red-700">{errors[field.name]}</p>}
-          </div>
-        })}
+        <PatientIntakeFields fields={current.fields} values={values} errors={errors} today={today} onChange={(name,value)=>setValues(previous=>({...previous,[name]:value}))} />
       </fieldset>
     </section>
     {error && <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><p>{chineseText(error)}</p>{authorizationError && <p className="mt-2">儲存資料需使用獲授權的診所帳號。<Link className="underline" href={`/sign-in?redirect_url=${encodeURIComponent(`${basePath}/new`)}`}>登入</Link>；若帳號沒有存取權限，請聯絡管理員。</p>}</div>}
