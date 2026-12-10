@@ -3,7 +3,7 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 
 const roots = ['src/', 'public/', 'prisma/', 'scripts/', 'docs/', 'e2e/']
-const files = new Set(['.gitignore', '.dockerignore', 'package.json', 'package-lock.json', 'next.config.js', 'next-env.d.ts', 'tsconfig.json', 'tailwind.config.ts', 'postcss.config.js', '.eslintrc.json', 'playwright.config.ts', 'README.md'])
+const files = new Set(['data/icd/icd10cm-codes-2027.txt', '.gitignore', '.dockerignore', 'package.json', 'package-lock.json', 'next.config.js', 'next-env.d.ts', 'tsconfig.json', 'tailwind.config.ts', 'postcss.config.js', '.eslintrc.json', 'playwright.config.ts', 'README.md'])
 function allowed(file) {
   return (files.has(file) || roots.some(root => file.startsWith(root)))
     && !/(^|\/)(\.env(?:\..*)?|node_modules|\.next|\.git|cse03-ssh-YingAi)(\/|$)/i.test(file)

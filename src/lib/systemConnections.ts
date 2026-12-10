@@ -118,7 +118,7 @@ async function inspect(): Promise<SystemConnectionReport> {
       ? incomplete('供應商網址已設定；未向真實電話發送測試訊息，投遞尚待驗證。')
       : incomplete('尚未設定 SMS_PROVIDER_WEBHOOK_URL；報到驗證碼無法實際投遞。'), '簡訊供應商設定無法檢查。'),
     check('ubuntu', 'Ubuntu 應用程式部署', async () => {
-      if (!isUbuntu) return { status: 'planned', detail: '這是本機開發環境；不以 localhost 回應宣稱 Ubuntu 已部署。' }
+      if (!isUbuntu) return { status: 'unknown', detail: '這是本機開發環境，無法從此處確認 Ubuntu 目前的部署狀態；請在 Ubuntu 狀態頁查看實際檢查。' }
       const evidence = JSON.parse(await readFile(join(process.cwd(), '.local-deploy/deployment-status.json'), 'utf8'))
       const revision = (process.env.SITE_BUILD_REVISION || '').slice(0, 40)
       if (evidence.target !== 'ubuntu' || evidence.result !== 'passed' || !/^[a-f0-9]{40}$/.test(revision) || evidence.revision !== revision) return incomplete('部署證據與目前執行版本不一致；請檢查部署服務。')

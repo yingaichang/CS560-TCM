@@ -17,6 +17,8 @@ documentation, tests and the known root configuration files. Environment files,
 SSH/VPN credentials, databases and build outputs stay excluded. Recognized
 credential patterns and staged files outside this scope stop the attempt. Other
 branches require manual publishing. Logs: `.local-deploy/publisher.log`.
+The explicitly included ICD-10-CM 2027 source file is also published; other
+files under `data/` remain excluded unless individually reviewed and added.
 
 Windows task controls (PowerShell):
 

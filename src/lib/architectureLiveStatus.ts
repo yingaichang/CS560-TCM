@@ -25,7 +25,12 @@ export function withLiveSystemStatus(
   const componentChecks: Partial<Record<ComponentId, SystemCheck>> = {
     db: byId.database, identity: byId.identity, mail: byId.mail, stripe: byId.stripe, sms: byId.sms,
     ubuntuHost: byId.ubuntu,
-    databaseServer: report.environment === 'ubuntu' && report.databaseKind === 'postgresql' ? byId.database : undefined,
+    databaseServer: report.environment === 'ubuntu' && report.databaseKind === 'postgresql' ? byId.database : {
+      id: 'database', name: '部署資料庫伺服器', checkedAt: report.checkedAt, status: 'unknown',
+      detail: report.environment === 'ubuntu'
+        ? '目前部署未使用 PostgreSQL，無法確認期末部署資料庫伺服器。'
+        : '目前為本機環境，無法確認 Ubuntu 資料庫伺服器；請在 Ubuntu 狀態頁查看實際檢查。',
+    },
   }
   // Both providers share this component. API availability and configured keys
   // alone cannot establish signed event delivery or business synchronization.
