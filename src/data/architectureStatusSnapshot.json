@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T23:46:48.117Z",
+  "generatedAt": "2026-12-11T00:19:26.656Z",
   "workflowSourceDigest": "0696afd21f4e06d54afdfd777edabbb2b8f473699fdf9eec4a0850dba6e94714",
   "evidence": {
     "src/components/appointment/AppointmentForm.tsx|fetch /api/appointments": {
