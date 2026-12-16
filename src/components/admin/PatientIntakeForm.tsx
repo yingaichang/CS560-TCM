@@ -11,6 +11,7 @@ import { intakeSteps, makeIntakeSubmission, validateIntakeStep } from '@/lib/ehr
 
 export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'admin' | 'ehr' }) {
   const [step, setStep] = useState(0)
+  const [checkedSections, setCheckedSections] = useState<boolean[]>(() => intakeSteps.map(() => false))
   const [values, setValues] = useState<Record<string, string>>({ country: '美國' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
@@ -41,16 +42,40 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
     setError('請先修正標示的欄位，再繼續下一步。')
   }
 
+  function validateSection(index: number, nextValues = values) {
+    const nextErrors = validateIntakeStep(index, nextValues, today)
+    setCheckedSections(previous => previous.map((checked, section) => section === index ? true : checked))
+    return nextErrors
+  }
+
+  function goToSection(index: number) {
+    if (index === step) return
+    if (index > step) {
+      for (let section = 0; section < index; section++) {
+        const sectionErrors = validateSection(section)
+        if (Object.keys(sectionErrors).length) {
+          setStep(section)
+          showErrors(sectionErrors)
+          setError(`請先完成「${intakeSteps[section].title}」再前往後續部分。`)
+          return
+        }
+      }
+    }
+    setStep(index)
+    setErrors({})
+    setError('')
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving.current || saved) return
     setError('')
     setAuthorizationError(false)
-    const nextErrors = validateIntakeStep(step, values, today)
+    const nextErrors = validateSection(step)
     if (Object.keys(nextErrors).length) { showErrors(nextErrors); return }
     if (step < intakeSteps.length - 1) { setErrors({}); setStep(step + 1); return }
     for (let index = 0; index < intakeSteps.length; index++) {
-      const stepErrors = validateIntakeStep(index, values, today)
+      const stepErrors = validateSection(index)
       if (Object.keys(stepErrors).length) { setStep(index); showErrors(stepErrors); return }
     }
     saving.current = true
@@ -88,6 +113,14 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
   }
 
   const current = intakeSteps[step]
+  const sectionStatus = intakeSteps.map((_, index) => {
+    const sectionErrors = validateIntakeStep(index, values, today)
+    if (checkedSections[index] && Object.keys(sectionErrors).length) return 'Needs Attention'
+    if (checkedSections[index]) return 'Completed'
+    const entered = intakeSteps[index].fields.some(field => Boolean(values[field.name]?.trim()))
+    return entered ? 'In Progress' : 'Not Started'
+  })
+  const completedCount = sectionStatus.filter(status => status === 'Completed').length
   const primary = variant === 'ehr' ? 'ehr-button' : 'rounded-md bg-[#355C46] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#294936]'
   const secondary = variant === 'ehr' ? 'ehr-button ehr-button-light' : 'rounded-md border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50'
   const basePath = variant === 'ehr' ? '/ehr/patients' : '/admin/patients'
@@ -97,7 +130,21 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
     <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
       <p className="text-sm font-medium text-[#355C46]" aria-live="polite">第 {step + 1} 步，共 {intakeSteps.length} 步：{current.title}</p>
       {pendingSubmission.current&&<p role="status" className="mt-2 text-sm text-amber-800">上次送出的結果尚未確認。再次儲存會重試上次相同的資料；請先重試確認上次送出結果；確認期間暫停修改欄位，成功後可於病人頁更新資料。</p>}
-      <div role="progressbar" aria-label="病人初診資料填寫進度" aria-valuemin={1} aria-valuemax={9} aria-valuenow={step + 1} className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#355C46] transition-all" style={{ width: `${((step + 1) / 9) * 100}%` }} /></div>
+      <div role="progressbar" aria-label="已完成部分" aria-valuemin={0} aria-valuemax={9} aria-valuenow={completedCount} className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#355C46] transition-all" style={{ width: `${(completedCount / 9) * 100}%` }} /></div>
+      <p className="mt-1 text-xs text-gray-500">已完成 {completedCount} / 9 個部分</p>
+      <nav aria-label="初診問卷九個部分" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {intakeSteps.map((section, index) => {
+          const status = sectionStatus[index]
+          const selected = index === step
+          const indicator = status === 'Completed' ? '✓' : status === 'Needs Attention' ? '!' : status === 'In Progress' ? '•' : '○'
+          const englishTitles = ['Patient Information','Contact Information','Emergency Contact','Medical History','Medications & Allergies','Present Health Concerns','Lifestyle & Social History','Insurance & Provider Information','Consent & Privacy']
+          return <button key={section.title} type="button" onClick={() => goToSection(index)} aria-current={selected ? 'step' : undefined} aria-label={`${index + 1}. ${englishTitles[index]} — ${status}`} className={`flex min-h-12 items-center gap-3 rounded-md border px-3 py-2 text-left text-sm ${selected ? 'border-[#355C46] bg-[#E8EFEA] text-[#294936]' : status === 'Needs Attention' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-white text-gray-700'} ${index > step && !checkedSections.slice(0,index).every(Boolean) ? 'cursor-pointer' : ''}`}>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current font-semibold">{index + 1}</span>
+            <span className="min-w-0 flex-1"><span className="block font-medium">{englishTitles[index]}</span><span className="block text-xs opacity-75">{section.title} · {status}</span></span>
+            <span aria-hidden="true" className="text-base font-bold">{indicator}</span>
+          </button>
+        })}
+      </nav>
       <p className="mt-3 text-sm text-gray-500">標示 * 的欄位為必填，其餘為選填。切換步驟及隱藏條件欄位時均保留已填內容；隱藏值會在摘要標示為目前不適用。按下「儲存病人資料」後才會正式儲存。</p>
     </div>
     <section aria-labelledby="intake-step-title" className={variant === 'ehr' ? 'ehr-form-section' : 'rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6'}>
@@ -107,12 +154,12 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
       {step === 8 && <details className="mt-5 rounded-md border border-gray-200 p-4"><summary className="cursor-pointer text-sm font-semibold text-[#355C46]">檢閱全部九個部分（送出前請展開確認）</summary><div className="mt-4"><PatientIntakeReadback intake={{id:'draft',createdAt:'',answers:makeIntakeSubmission(values).intake}} review variant={variant} /></div></details>}
       <fieldset disabled={busy || Boolean(pendingSubmission.current)} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         <legend className="sr-only">{current.title}</legend>
-        <PatientIntakeFields fields={current.fields} values={values} errors={errors} today={today} onChange={(name,value)=>setValues(previous=>({...previous,[name]:value}))} />
+        <PatientIntakeFields fields={current.fields} values={values} errors={errors} today={today} onChange={(name,value)=>setValues(previous=>{const next={...previous,[name]:value};if(checkedSections[step]){const refreshed=validateIntakeStep(step,next,today);setErrors(refreshed);if(Object.keys(refreshed).length)setError('請先修正標示的欄位，再繼續下一步。');else setError('')}return next})} />
       </fieldset>
     </section>
     {error && <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><p>{chineseText(error)}</p>{authorizationError && <p className="mt-2">儲存資料需使用獲授權的診所帳號。<Link className="underline" href={`/sign-in?redirect_url=${encodeURIComponent(`${basePath}/new`)}`}>登入</Link>；若帳號沒有存取權限，請聯絡管理員。</p>}</div>}
     <div className="flex items-center justify-between gap-3">
-      <button type="button" className={`${secondary} disabled:cursor-not-allowed disabled:opacity-50`} disabled={step === 0 || busy} onClick={() => { setStep(step - 1); setErrors({}); setError('') }}>上一步</button>
+      <button type="button" className={`${secondary} disabled:cursor-not-allowed disabled:opacity-50`} disabled={step === 0 || busy} onClick={() => goToSection(step - 1)}>上一步</button>
       <button type="submit" className={`${primary} disabled:cursor-not-allowed disabled:opacity-60`} disabled={busy}>{busy ? '儲存中…' : step === 8 ? '儲存病人資料' : '下一步'}</button>
     </div>
   </form>
