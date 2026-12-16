@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T17:34:15.222Z",
-  "workflowSourceDigest": "0696afd21f4e06d54afdfd777edabbb2b8f473699fdf9eec4a0850dba6e94714",
+  "generatedAt": "2026-12-16T19:15:19.272Z",
+  "workflowSourceDigest": "2754bbc069bf01ed676c5e1ed74cb9259dc0fcf8d068f15d34f8a622b454cc08",
   "evidence": {
     "src/components/appointment/AppointmentForm.tsx|fetch /api/appointments": {
       "valid": true,
@@ -865,7 +865,7 @@
     },
     {
       "caller": "src/components/admin/PatientIntakeForm.tsx",
-      "line": 66,
+      "line": 91,
       "path": "/api/ehr/patients",
       "method": "POST",
       "handler": "src/app/api/ehr/patients/route.ts",
