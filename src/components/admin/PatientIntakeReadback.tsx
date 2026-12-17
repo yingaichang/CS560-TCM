@@ -8,6 +8,11 @@ function Answer({field,value}:{field:IntakeField;value?:string}) {
  if(!value?.trim())return <>未提供</>
  if(field.type==='checkbox')return <>{value==='true'?'已確認':value==='false'?'未確認':'未提供'}</>
  if(field.type==='tel')return <>{formatUsPhone(value)}</>
+ if(field.type==='multiCheckbox'){
+  try{const selected:unknown=JSON.parse(value);if(Array.isArray(selected)&&selected.every(item=>typeof item==='string'))return <>{selected.map(item=>field.optionLabels?.[item]||item).join('、')||'未選擇項目'}</>}catch{}
+  return <>{value}</>
+ }
+ if(field.options?.includes(value))return <>{field.optionLabels?.[value]||value}</>
  if(field.type==='repeatable'){
   const rows=readIntakeRows(value)
   if(rows)return rows.length?<div className="space-y-3">{rows.map((row,index)=><div key={index} className="rounded border border-gray-200 p-3"><p className="mb-2 font-medium text-[#355C46]">第 {index+1} 項</p>{field.rowFields?.map(child=><div key={child.name} className="mb-2"><span className="font-medium">{child.label}：</span><Answer field={child} value={row[child.name]} />{intakeFieldApplicability(child,row)==='inactive'&&row[child.name]&&<span className="ml-1 text-gray-500">（保留的前次填寫值，目前不適用）</span>}</div>)}</div>)}</div>:<>未提供項目</>

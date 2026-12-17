@@ -4,8 +4,8 @@ import { createConsentRecords, readConsentRecords } from './patientConsents'
 
 export type IntakeField = {
   name: string; label: string
-  type?: 'text' | 'email' | 'tel' | 'date' | 'textarea' | 'select' | 'checkbox' | 'toggle' | 'number' | 'repeatable' | 'consents'
-  whenMinor?: boolean; required?: boolean; options?: string[]; autoComplete?: string; maxLength?: number
+  type?: 'text' | 'email' | 'tel' | 'date' | 'textarea' | 'select' | 'checkbox' | 'toggle' | 'multiCheckbox' | 'number' | 'repeatable' | 'consents'
+  whenMinor?: boolean; required?: boolean; options?: string[]; optionLabels?: Record<string,string>; optionDescriptions?: Record<string,string>; description?: string; autoComplete?: string; maxLength?: number
   when?: [string, string | string[]]; whenAll?: [string,string][]; rowFields?: IntakeField[]; minRows?: number; maxRows?: number; min?: number; max?: number
 }
 const yesNo = ['是','否']
@@ -87,11 +87,25 @@ export const intakeSteps: { title: string; description: string; fields: IntakeFi
  {title:'目前健康問題',description:'可新增多項健康問題，請標示一項主要問題；其他補充資訊可不填寫。',fields:[
   {name:'majorComplaints',label:'健康問題',type:'repeatable',required:true,minRows:1,maxRows:10,maxLength:60000,rowFields:concernRowFields},
  ]},
- {title:'生活習慣與社會背景',description:'以下皆為選填，可略過敏感或不希望提供的資訊。',fields:[
-  {name:'occupation',label:'職業',maxLength:300},{name:'exercise',label:'身體活動與運動',maxLength:1000},
-  {name:'sleep',label:'睡眠品質與時數',maxLength:1000},{name:'diet',label:'飲食型態',type:'textarea',maxLength:1000},
-  {name:'caffeine',label:'咖啡因攝取',maxLength:500},{name:'alcohol',label:'飲酒情形',maxLength:500},{name:'tobacco',label:'菸草使用',maxLength:500},
-  {name:'stress',label:'壓力程度',type:'select',options:['低','中等','高','希望與醫療人員面談']},
+ {title:'生活習慣與社會背景',description:'以下問題皆可略過。請選擇最符合您目前或過往情況的答案。',fields:[
+  {name:'occupation',label:'職業',maxLength:300},
+  {name:'exercise',label:'活動程度',type:'toggle',options:['sedentary','light','moderate','high','very_high','unknown_prefer_not'],optionLabels:{sedentary:'久坐',light:'輕度',moderate:'中度',high:'高度',very_high:'非常高度',unknown_prefer_not:'不確定／不願回答'},optionDescriptions:{sedentary:'多數時間坐著，較少活動',light:'偶爾步行或做輕度家務',moderate:'規律步行、騎車、跳舞等',high:'經常跑步、游泳或劇烈運動',very_high:'體力需求高的工作或長時間劇烈活動'}},
+  {name:'exerciseDuration',label:'每週運動時間',type:'toggle',options:['almost_none','under_30','30_89','90_149','150_299','300_plus'],optionLabels:{almost_none:'幾乎沒有',under_30:'少於 30 分鐘','30_89':'30–89 分鐘','90_149':'90–149 分鐘','150_299':'150–299 分鐘','300_plus':'300 分鐘以上'}},
+  {name:'sleep',label:'睡眠品質',type:'toggle',options:['very_good','good','fair','poor','very_poor','prefer_not'],optionLabels:{very_good:'非常好',good:'好',fair:'普通',poor:'差',very_poor:'非常差',prefer_not:'不願回答'}},
+  {name:'sleepDuration',label:'平均每晚睡眠時間',type:'toggle',options:['under_5','5_6','6_7','7_8','8_9','over_9'],optionLabels:{under_5:'少於 5 小時','5_6':'5–6 小時','6_7':'6–7 小時','7_8':'7–8 小時','8_9':'8–9 小時',over_9:'超過 9 小時'}},
+  {name:'diet',label:'飲食型態',type:'toggle',options:['omnivore','pescatarian','vegetarian','lacto_vegetarian','vegan','buddhist_vegetarian','other'],optionLabels:{omnivore:'雜食（肉類與蔬菜）',pescatarian:'魚素（吃魚，不吃其他肉類）',vegetarian:'素食（不吃肉，可吃蛋奶）',lacto_vegetarian:'奶素（不吃肉和蛋，可吃奶類）',vegan:'純素（不吃任何動物性食物）',buddhist_vegetarian:'佛教素食',other:'其他'}},
+  {name:'dietOther',label:'請簡短說明其他飲食型態',when:['diet','other'],maxLength:300},
+  {name:'caffeine',label:'您通常每天喝幾杯含咖啡因飲品？',type:'toggle',description:'請將咖啡、含咖啡因的茶及能量飲料一併計入。',options:['none','1_cup','2_cups','3_cups','4_cups','5_plus_cups'],optionLabels:{none:'不喝','1_cup':'每天 1 杯','2_cups':'每天 2 杯','3_cups':'每天 3 杯','4_cups':'每天 4 杯','5_plus_cups':'每天 5 杯以上'}},
+  {name:'alcohol',label:'目前飲酒情況',type:'toggle',options:['never','former','occasional','weekly','daily','prefer_not'],optionLabels:{never:'從不飲酒',former:'曾經飲酒，已停止',occasional:'偶爾飲酒',weekly:'每週飲酒',daily:'每天飲酒',prefer_not:'不願回答'}},
+  {name:'alcoholFrequency',label:'飲酒頻率',type:'toggle',when:['alcohol',['occasional','weekly','daily']],options:['less_than_weekly','1_2_days','3_4_days','5_7_days'],optionLabels:{less_than_weekly:'每週少於 1 天','1_2_days':'每週 1–2 天','3_4_days':'每週 3–4 天','5_7_days':'每週 5–7 天'}},
+  {name:'alcoholQuantity',label:'每次飲酒通常喝多少？',type:'toggle',description:'一份美國標準飲品約含 14 克純酒精，例如 12 oz 啤酒、5 oz 葡萄酒或 1.5 oz 烈酒。',when:['alcohol',['occasional','weekly','daily']],options:['one','1_2','3_4','5_plus','unknown'],optionLabels:{one:'1 杯','1_2':'1–2 杯','3_4':'3–4 杯','5_plus':'5 杯以上',unknown:'不確定'}},
+  {name:'tobacco',label:'菸草使用情況',type:'toggle',options:['never','former','current','occasional','prefer_not'],optionLabels:{never:'從未使用',former:'曾經使用，已戒除',current:'目前使用',occasional:'偶爾使用',prefer_not:'不願回答'}},
+  {name:'tobaccoTypes',label:'曾使用或目前使用的菸草類型（可複選）',type:'multiCheckbox',when:['tobacco',['former','current','occasional']],options:['cigarettes','cigars','vaping','smokeless','other'],optionLabels:{cigarettes:'香菸',cigars:'雪茄',vaping:'電子菸／吸電子煙',smokeless:'無煙菸草',other:'其他'}},
+  {name:'tobaccoDailyAmount',label:'目前每日使用量',type:'select',when:['tobacco',['current','occasional']],options:['1_5','6_10','11_20','over_20','not_daily'],optionLabels:{'1_5':'每天 1–5 支香菸','6_10':'每天 6–10 支香菸','11_20':'每天 11–20 支香菸',over_20:'每天超過 20 支香菸',not_daily:'非每日／不固定'}},
+  {name:'tobaccoDuration',label:'使用年數',type:'select',when:['tobacco',['former','current','occasional']],options:['under_1','1_5','6_10','11_20','over_20','unknown'],optionLabels:{under_1:'少於 1 年','1_5':'1–5 年','6_10':'6–10 年','11_20':'11–20 年',over_20:'超過 20 年',unknown:'不確定'}},
+  {name:'tobaccoQuitDate',label:'戒除日期（如記得）',type:'date',when:['tobacco','former']},
+  {name:'secondhandSmoke',label:'您是否經常接觸二手菸？',type:'toggle',options:['yes','no','unsure','prefer_not'],optionLabels:{yes:'是',no:'否',unsure:'不確定',prefer_not:'不願回答'}},
+  {name:'stress',label:'壓力程度',type:'toggle',options:['very_low','low','moderate','high','very_high','prefer_not'],optionLabels:{very_low:'非常低',low:'低',moderate:'中等',high:'高',very_high:'非常高',prefer_not:'不願回答'}},
  ]},
  {title:'保險與醫療提供者資料',description:'病人表示有保險不代表保障範圍或資格已經核實。保險查核狀態由診所另行管理。',fields:[
   {name:'insuranceStatus',label:'本次是否使用保險',type:'toggle',required:true,options:['有保險','自費／無保險']},
@@ -164,6 +178,15 @@ function validateFields(fields: IntakeField[], values: Record<string,string>, to
       if (rows.length<(field.minRows||0) || (field.name==='allergies' && values.allergyStatus==='有過敏' && !rows.length)) errors[key]='請至少新增一項。'
       rows.forEach((row,index)=>Object.assign(errors,validateFields(field.rowFields||[],row,today,`${key}.${index}.`)))
       if(field.name==='majorComplaints' && rows.length && rows.filter(row=>row.priority==='主要').length!==1)errors[key]='請標示一項主要健康問題。'
+    }
+    if(field.type==='multiCheckbox'){
+      if(value){
+        try{
+          const selected:unknown=JSON.parse(value)
+          if(!Array.isArray(selected)||!selected.every(item=>typeof item==='string'&&field.options?.includes(item))||new Set(selected).size!==selected.length)errors[key]='請只選擇有效的項目。'
+        }catch{errors[key]='請選擇有效的項目。'}
+      }
+      continue
     }
     if(!value)continue
     if(value.length>(field.maxLength||2000))errors[key]=`請輸入 ${field.maxLength||2000} 個字元以內。`

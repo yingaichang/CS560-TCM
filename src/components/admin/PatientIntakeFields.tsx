@@ -13,7 +13,7 @@ export default function PatientIntakeFields({ fields, values, errors, onChange, 
 }) {
  return <>{fields.filter(field=>fieldIsVisible(field,values)).map(field=>{
   const key=prefix+field.name,id=`intake-${key.replace(/\./g,'-')}`,error=errors[key]
-  const full=['repeatable','consents','checkbox'].includes(field.type||'')
+  const full=['repeatable','consents','checkbox','multiCheckbox'].includes(field.type||'')
   const props={id,name:key,required:field.required,'aria-invalid':Boolean(error),'aria-describedby':error?`${id}-error`:undefined,className:inputClass}
   const label=<>{field.label}{field.required?<span className="text-red-600"> *</span>:<span className="font-normal text-gray-500">（選填）</span>}</>
   const value=values[field.name]||''
@@ -43,11 +43,16 @@ export default function PatientIntakeFields({ fields, values, errors, onChange, 
     {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
    </fieldset>
   }
-  if(field.type==='toggle')return <fieldset key={key} className="min-w-0"><legend className="text-sm font-medium text-gray-700">{label}</legend><div className="mt-2 flex flex-wrap gap-3">{field.options?.map((option,index)=><label key={option} className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2.5 text-sm ${value===option?'border-[#355C46] bg-[#E8EFEA] text-[#355C46]':'border-gray-300 bg-white text-gray-700'}`}>
-   <input type="radio" id={index===0?id:undefined} name={key} value={option} checked={value===option} aria-invalid={Boolean(error)} aria-describedby={error?`${id}-error`:undefined} onChange={()=>onChange(field.name,option)} className="accent-[#355C46]" />{field.name==='insuranceStatus'?(option==='有保險'?'是':'否（自費）'):option}
+  if(field.type==='toggle')return <fieldset key={key} className="min-w-0"><legend className="text-sm font-medium text-gray-700">{label}</legend>{field.description&&<p className="mt-1 text-xs leading-5 text-gray-500">{field.description}</p>}<div className="mt-2 flex flex-wrap gap-2">{field.options?.map((option,index)=><label key={option} className={`inline-flex max-w-full cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm ${value===option?'border-[#355C46] bg-[#E8EFEA] text-[#355C46]':'border-gray-300 bg-white text-gray-700'}`}>
+   <input type="radio" id={index===0?id:undefined} name={key} value={option} checked={value===option} aria-invalid={Boolean(error)} aria-describedby={error?`${id}-error`:undefined} onChange={()=>onChange(field.name,option)} className="mt-0.5 shrink-0 accent-[#355C46]" /><span className="min-w-0"><span className="block">{field.optionLabels?.[option]||(field.name==='insuranceStatus'?(option==='有保險'?'是':'否（自費）'):option)}</span>{field.optionDescriptions?.[option]&&<span className="mt-0.5 block text-xs leading-4 text-gray-500">{field.optionDescriptions[option]}</span>}</span>
   </label>)}</div>{error&&<p id={`${id}-error`} className="mt-1 text-sm text-red-700">{error}</p>}</fieldset>
+  if(field.type==='multiCheckbox'){
+   let selected:string[]=[]
+   try{const parsed=JSON.parse(value);if(Array.isArray(parsed)&&parsed.every(item=>typeof item==='string'))selected=parsed}catch{}
+   return <fieldset key={key} className="min-w-0 md:col-span-2" aria-describedby={error?`${id}-error`:undefined}><legend className="text-sm font-medium text-gray-700">{label}</legend>{field.description&&<p className="mt-1 text-xs leading-5 text-gray-500">{field.description}</p>}<div className="mt-2 flex flex-wrap gap-2">{field.options?.map((option,index)=><label key={option} className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${selected.includes(option)?'border-[#355C46] bg-[#E8EFEA] text-[#355C46]':'border-gray-300 bg-white text-gray-700'}`}><input type="checkbox" id={index===0?id:undefined} name={key} value={option} checked={selected.includes(option)} aria-invalid={Boolean(error)} aria-describedby={error?`${id}-error`:undefined} onChange={event=>{const next=new Set(selected);if(event.target.checked)next.add(option);else next.delete(option);onChange(field.name,JSON.stringify(field.options?.filter(item=>next.has(item))||[]))}} className="accent-[#355C46]" />{field.optionLabels?.[option]||option}</label>)}</div>{error&&<p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">{error}</p>}</fieldset>
+  }
   return <div key={key} className={full?'min-w-0 md:col-span-2':'min-w-0'}>
-   <label htmlFor={id} className="block text-sm font-medium text-gray-700">{label}</label>
+   <label htmlFor={id} className="block text-sm font-medium text-gray-700">{label}</label>{field.description&&<p className="mt-1 text-xs leading-5 text-gray-500">{field.description}</p>}
    {field.type==='select'?<select {...props} style={selectStyle} className={`${inputClass} appearance-none pr-10`} autoComplete={field.autoComplete} value={value} onChange={event=>onChange(field.name,event.target.value)}><option value="">請選擇{field.required?'':'（可略過）'}</option>{field.options?.map(option=><option key={option}>{option}</option>)}</select>
     :field.type==='textarea'?<textarea {...props} rows={3} maxLength={field.maxLength||2000} value={value} onChange={event=>onChange(field.name,event.target.value)} />
     :field.type==='checkbox'?<input {...props} className="mt-2 h-5 w-5 accent-[#355C46]" type="checkbox" checked={value==='true'} onChange={event=>onChange(field.name,event.target.checked?'true':'')} />
