@@ -181,10 +181,12 @@ function validateFields(fields: IntakeField[], values: Record<string,string>, to
     }
     if(field.type==='multiCheckbox'){
       if(value){
+        let validSelection = false
         try{
           const selected:unknown=JSON.parse(value)
-          if(!Array.isArray(selected)||!selected.every(item=>typeof item==='string'&&field.options?.includes(item))||new Set(selected).size!==selected.length)errors[key]='請只選擇有效的項目。'
-        }catch{errors[key]='請選擇有效的項目。'}
+          validSelection=Array.isArray(selected)&&selected.every(item=>typeof item==='string'&&field.options?.includes(item))&&new Set(selected).size===selected.length
+        }catch{validSelection=field.options?.includes(value)||false}
+        if(!validSelection)errors[key]='請只選擇有效的項目。'
       }
       continue
     }

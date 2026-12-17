@@ -10,7 +10,7 @@ function Answer({field,value}:{field:IntakeField;value?:string}) {
  if(field.type==='tel')return <>{formatUsPhone(value)}</>
  if(field.type==='multiCheckbox'){
   try{const selected:unknown=JSON.parse(value);if(Array.isArray(selected)&&selected.every(item=>typeof item==='string'))return <>{selected.map(item=>field.optionLabels?.[item]||item).join('、')||'未選擇項目'}</>}catch{}
-  return <>{value}</>
+  return <>{field.options?.includes(value)?field.optionLabels?.[value]||value:value}</>
  }
  if(field.options?.includes(value))return <>{field.optionLabels?.[value]||value}</>
  if(field.type==='repeatable'){

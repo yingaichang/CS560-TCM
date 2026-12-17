@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T06:47:58.625Z",
-  "workflowSourceDigest": "39d4d50d7cba0bd3f5ddbe57a503ec2cb55fa2b016bbb3c786f06d71e188b0c9",
+  "generatedAt": "2026-12-17T06:49:23.099Z",
+  "workflowSourceDigest": "aff81a783233322c49c1852271bacacc652007b2c30fcc01c64bd59b91124c88",
   "evidence": {
     "src/components/appointment/AppointmentForm.tsx|fetch /api/appointments": {
       "valid": true,
