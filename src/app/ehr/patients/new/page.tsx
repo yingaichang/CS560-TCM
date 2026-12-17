@@ -1,5 +1,6 @@
 import { NewPatientScreen } from '../../EhrScreens'
 
 export default function EhrNewPatientPage() {
-  return <NewPatientScreen />
+  const today = new Date().toISOString().slice(0, 10)
+  return <NewPatientScreen today={today} />
 }

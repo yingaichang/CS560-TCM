@@ -351,10 +351,10 @@ export function PatientRecordRoute({ id }: { id: string }) {
   return <PatientProfileScreen patient={patient} record={record} />
 }
 
-export function NewPatientScreen() {
+export function NewPatientScreen({ today }: { today: string }) {
   return <>
     <PageHeading eyebrow="病人建檔" title="病人初診資料表" description="請依序填寫中醫診所所需的病人初診資料。" action={<Link className="ehr-button ehr-button-light" href="/ehr/patients">返回病人清單</Link>} />
     <DemoBanner />
-    <PatientIntakeForm variant="ehr" />
+    <PatientIntakeForm variant="ehr" today={today} />
   </>
 }

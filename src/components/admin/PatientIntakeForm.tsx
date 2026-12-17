@@ -9,7 +9,7 @@ import PatientIntakeReadback from './PatientIntakeReadback'
 import { intakeSteps, makeIntakeSubmission, validateIntakeStep } from '@/lib/ehr/patientIntakeForm'
 
 
-export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'admin' | 'ehr' }) {
+export default function PatientIntakeForm({ variant = 'admin', today }: { variant?: 'admin' | 'ehr'; today: string }) {
   const [step, setStep] = useState(0)
   const [checkedSections, setCheckedSections] = useState<boolean[]>(() => intakeSteps.map(() => false))
   const [values, setValues] = useState<Record<string, string>>({ country: '美國' })
@@ -27,7 +27,6 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
   const heading = useRef<HTMLHeadingElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const focusError = useRef(false)
-  const today = new Date().toLocaleDateString('en-CA')
   useEffect(() => { heading.current?.focus() }, [step])
   useEffect(() => {
     if (focusError.current) {
