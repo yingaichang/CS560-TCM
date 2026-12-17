@@ -129,9 +129,6 @@ export async function POST(request: NextRequest) {
   const actor = await authorizeEhrRequest()
   if (!actor) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   if (actor.role === 'provider' && !actor.userId) return NextResponse.json({ error: 'A mapped provider account is required.' }, { status: 403 })
-  if (process.env.NODE_ENV === 'production') {
-    return NextResponse.json({ error: 'EHR writes are disabled in this development phase' }, { status: 403 })
-  }
 
   let body: unknown
   try {
