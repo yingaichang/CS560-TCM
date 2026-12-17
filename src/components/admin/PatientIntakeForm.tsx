@@ -130,21 +130,26 @@ export default function PatientIntakeForm({ variant = 'admin' }: { variant?: 'ad
     <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
       <p className="text-sm font-medium text-[#355C46]" aria-live="polite">第 {step + 1} 步，共 {intakeSteps.length} 步：{current.title}</p>
       {pendingSubmission.current&&<p role="status" className="mt-2 text-sm text-amber-800">上次送出的結果尚未確認。再次儲存會重試上次相同的資料；請先重試確認上次送出結果；確認期間暫停修改欄位，成功後可於病人頁更新資料。</p>}
-      <div role="progressbar" aria-label="已完成部分" aria-valuemin={0} aria-valuemax={9} aria-valuenow={completedCount} className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#355C46] transition-all" style={{ width: `${(completedCount / 9) * 100}%` }} /></div>
-      <p className="mt-1 text-xs text-gray-500">已完成 {completedCount} / 9 個部分</p>
-      <nav aria-label="初診問卷九個部分" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {intakeSteps.map((section, index) => {
-          const status = sectionStatus[index]
-          const selected = index === step
-          const indicator = status === 'Completed' ? '✓' : status === 'Needs Attention' ? '!' : status === 'In Progress' ? '•' : '○'
-          const englishTitles = ['Patient Information','Contact Information','Emergency Contact','Medical History','Medications & Allergies','Present Health Concerns','Lifestyle & Social History','Insurance & Provider Information','Consent & Privacy']
-          return <button key={section.title} type="button" onClick={() => goToSection(index)} aria-current={selected ? 'step' : undefined} aria-label={`${index + 1}. ${englishTitles[index]} — ${status}`} className={`flex min-h-12 items-center gap-3 rounded-md border px-3 py-2 text-left text-sm ${selected ? 'border-[#355C46] bg-[#E8EFEA] text-[#294936]' : status === 'Needs Attention' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-white text-gray-700'} ${index > step && !checkedSections.slice(0,index).every(Boolean) ? 'cursor-pointer' : ''}`}>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current font-semibold">{index + 1}</span>
-            <span className="min-w-0 flex-1"><span className="block font-medium">{englishTitles[index]}</span><span className="block text-xs opacity-75">{section.title} · {status}</span></span>
-            <span aria-hidden="true" className="text-base font-bold">{indicator}</span>
-          </button>
-        })}
+      <nav aria-label="初診問卷九個部分" className="mt-4 overflow-x-auto pb-2">
+        <ol className="grid min-w-[900px] grid-cols-9">
+          {intakeSteps.map((section, index) => {
+            const status = sectionStatus[index]
+            const selected = index === step
+            const titles = ['Patient Information','Contact Information','Emergency Contact','Medical History','Medications & Allergies','Present Health Concerns','Lifestyle & Social History','Insurance & Provider Information','Consent & Privacy']
+            const labels = ['Patient Info','Contact','Emergency Contact','Medical History','Meds & Allergies','Health Concerns','Lifestyle','Insurance & Provider','Consent & Privacy']
+            const indicator = status === 'Completed' ? '✓' : status === 'Needs Attention' ? '!' : String(index + 1)
+            return <li key={section.title} className="relative min-w-0">
+              {index < intakeSteps.length - 1 && <span aria-hidden="true" className="absolute left-1/2 right-[-50%] top-4 h-0.5 bg-gray-200" />}
+              <button type="button" onClick={() => goToSection(index)} aria-current={selected ? 'step' : undefined} aria-label={`${index + 1}. ${titles[index]} — ${status}`} title={`${titles[index]} · ${status}`} className="group relative z-10 flex w-full flex-col items-center gap-2 px-1 text-center">
+                <span aria-hidden="true" className={`flex h-8 w-8 items-center justify-center rounded-full border text-sm font-semibold transition-colors ${selected ? 'border-[#355C46] bg-[#355C46] text-white' : status === 'Completed' ? 'border-[#355C46] bg-[#E8EFEA] text-[#355C46]' : status === 'Needs Attention' ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-gray-300 bg-white text-gray-500'}`}>{indicator}</span>
+                <span className={`max-w-full text-[11px] leading-tight ${selected ? 'font-semibold text-[#355C46]' : status === 'Needs Attention' ? 'text-amber-800' : 'text-gray-600'}`}>{labels[index]}</span>
+              </button>
+            </li>
+          })}
+        </ol>
       </nav>
+      <div role="progressbar" aria-label="已完成部分" aria-valuemin={0} aria-valuemax={9} aria-valuenow={completedCount} className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#355C46] transition-all" style={{ width: `${(completedCount / 9) * 100}%` }} /></div>
+      <p className="mt-1 text-xs text-gray-500">已完成 {completedCount} / 9 個部分</p>
       <p className="mt-3 text-sm text-gray-500">標示 * 的欄位為必填，其餘為選填。切換步驟及隱藏條件欄位時均保留已填內容；隱藏值會在摘要標示為目前不適用。按下「儲存病人資料」後才會正式儲存。</p>
     </div>
     <section aria-labelledby="intake-step-title" className={variant === 'ehr' ? 'ehr-form-section' : 'rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6'}>
