@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T07:51:28.109Z",
-  "workflowSourceDigest": "5fcc704923b87d264e496b69a0fd8ebf3d0cfde4b91d8f0f918ed347f600e97e",
+  "generatedAt": "2026-12-17T16:52:28.176Z",
+  "workflowSourceDigest": "40c15bf17e65fe162d72f13ab176c5153cd763a8fe84ed7502b917073bde39a6",
   "evidence": {
     "src/components/appointment/AppointmentForm.tsx|fetch /api/appointments": {
       "valid": true,
@@ -71,8 +71,8 @@
       "line": 33
     },
     "src/app/api/ehr/patients/route.ts|NODE_ENV === production": {
-      "valid": true,
-      "line": 132
+      "valid": false,
+      "line": 0
     },
     "src/app/api/ehr/intakes/route.ts|NODE_ENV === production": {
       "valid": true,
@@ -220,7 +220,7 @@
     },
     "src/app/api/ehr/patients/route.ts|patient.create / providerAccess": {
       "valid": true,
-      "line": 174
+      "line": 171
     },
     "src/app/api/ehr/intakes/route.ts|patientIntake.create / lifestyleEntry.upsert": {
       "valid": true,
